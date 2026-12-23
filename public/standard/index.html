@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ash's Adventure - 2D RPG</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; font-family: 'Courier New', monospace; overflow: hidden;
+}
+#gameContainer {
+    position: relative;
+    box-shadow: 0 0 50px rgba(0, 255, 255, 0.3);
+    border: 3px solid #4a4a6a; border-radius: 8px;
+}
+canvas { display: block; }
+#ui {
+    position: absolute; top: 10px; left: 10px; color: white;
+    text-shadow: 2px 2px 4px black; font-size: 14px; pointer-events: none;
+}
+#shopUI {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.9); border: 3px solid gold; border-radius: 10px;
+    padding: 20px; display: none; color: white; min-width: 400px;
+    max-height: 500px; overflow-y: auto;
+}
+#shopUI h2 { color: #ffd700; text-align: center; margin-bottom: 15px;
+    border-bottom: 2px solid #ffd700; padding-bottom: 10px; }
+.shop-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px; margin: 5px 0; background: rgba(255,255,255,0.1);
+    border-radius: 5px; cursor: pointer; transition: all 0.3s;
+}
+.shop-item:hover { background: rgba(255,215,0,0.3); }
+.shop-item button {
+    background: #4CAF50; color: white; border: none;
+    padding: 5px 15px; border-radius: 3px; cursor: pointer;
+}
+.shop-item button:hover { background: #45a049; }
+.shop-item button:disabled { background: #666; cursor: not-allowed; }
+#inventory {
+    position: absolute; bottom: 10px; left: 10px;
+    background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px;
+    color: white; font-size: 12px;
+}
+#controls {
+    margin-top: 20px; color: #aaa; text-align: center; font-size: 14px;
+}
+#controls span { color: #ffd700; margin: 0 10px; }
+.health-bar {
+    width: 200px; height: 20px; background: #333;
+    border: 2px solid #fff; border-radius: 10px; overflow: hidden; margin: 5px 0;
+}
+.health-fill { height: 100%; background: linear-gradient(90deg, #ff4444, #ff6666);
+    transition: width 0.3s; }
+.close-btn {
+    position: absolute; top: 10px; right: 10px; background: #ff4444;
+    color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer;
+}
+#message {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.8); color: #ffd700; padding: 20px 40px;
+    border-radius: 10px; font-size: 24px; display: none; text-align: center;
+}
+#preview {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.95); padding: 30px; border-radius: 15px;
+    text-align: center; color: white; max-width: 600px;
+}
+#preview h1 { color: #ffd700; margin-bottom: 20px; font-size: 36px;
+    text-shadow: 0 0 20px rgba(255,215,0,0.5); }
+#preview p { margin: 10px 0; line-height: 1.6; }
+#startBtn {
+    margin-top: 20px; padding: 15px 40px; font-size: 20px;
+    background: linear-gradient(135deg, #ffd700, #ffaa00); color: #1a1a2e;
+    border: none; border-radius: 30px; cursor: pointer; font-weight: bold;
+    transition: transform 0.3s;
+}
+#startBtn:hover { transform: scale(1.1); }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+<canvas id="gameCanvas" width="1200" height="600"></canvas>
+<div id="ui">
+    <div>HP: <div class="health-bar"><div class="health-fill" id="playerHealthBar" style="width:100%"></div></div></div>
+    <div>Coins: <span id="coins">0</span></div>
+    <div>Sword: <span id="currentSword">Wooden Sword</span></div>
+    <div>Armor: <span id="currentArmor">None</span></div>
+</div>
+<div id="inventory">
+    <div>Inventory:</div>
+    <div>Potions: <span id="potions">0</span> (Press H to use)</div>
+</div>
+<div id="shopUI">
+    <button class="close-btn" onclick="game.closeShop()">X</button>
+    <h2>Adventure Shop</h2>
+    <div id="shopContent"></div>
+</div>
+<div id="message"></div>
+<div id="preview">
+    <h1>Ash's Adventure</h1>
+    <p>Welcome to a 2D RPG Platformer!</p>
+    <p><strong>Character:</strong> Ash - black hair, golden skin</p>
+    <p><strong>Features:</strong></p>
+    <p>Grassy hills, rocks, sun rays, broken bridge</p>
+    <p>Hidden treasure chests</p>
+    <p>8 Slimes, 6 Wolves, Kong Boss</p>
+    <p>Shop with swords, armor, potions</p>
+    <p><strong>Controls:</strong> A/D move, SPACE jump, E attack/interact, H potion</p>
+    <button id="startBtn" onclick="startGame()">Start Adventure</button>
+</div>
+</div>
+<div id="controls">
+    <span>A</span> Move Left | <span>D</span> Move Right | <span>SPACE</span> Jump |
+    <span>E</span> Attack/Interact | <span>H</span> Use Potion
+</div>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const game = {
+    running: false, paused: false, shopOpen: false,
+    camera: {x:0,y:0}, gravity: 0.6, friction: 0.8, keys: {},
+    particles: [], damageTexts: [], droppedCoins: []
+};
+const swords = {
+    wooden: {name:'Wooden Sword',damage:5,price:0,color:'#8B4513'},
+    stone: {name:'Stone Sword',damage:8,price:50,color:'#808080'},
+    iron: {name:'Iron Sword',damage:12,price:150,color:'#A0A0A0'},
+    golden: {name:'Golden Sword',damage:18,price:300,color:'#FFD700'},
+    diamond: {name:'Diamond Sword',damage:25,price:600,color:'#00CED1'}
+};
+const armors = {
+    wooden: {
+        helmet: {name:'Wooden Helmet',defense:2,price:30,part:'helmet'},
+        chestplate: {name:'Wooden Chestplate',defense:3,price:50,part:'chest'},
+        pants: {name:'Wooden Pants',defense:2,price:40,part:'legs'},
+        boots: {name:'Wooden Boots',defense:1,price:25,part:'feet'}
+    },
+    iron: {
+        helmet: {name:'Iron Helmet',defense:5,price:100,part:'helmet'},
+        chestplate: {name:'Iron Chestplate',defense:8,price:150,part:'chest'},
+        pants: {name:'Iron Pants',defense:5,price:120,part:'legs'},
+        boots: {name:'Iron Boots',defense:3,price:80,part:'feet'}
+    },
+    diamond: {
+        helmet: {name:'Diamond Helmet',defense:10,price:300,part:'helmet'},
+        chestplate: {name:'Diamond Chestplate',defense:15,price:450,part:'chest'},
+        pants: {name:'Diamond Pants',defense:10,price:350,part:'legs'},
+        boots: {name:'Diamond Boots',defense:5,price:200,part:'feet'}
+    }
+};
+const player = {
+    x:100,y:300,width:40,height:60,vx:0,vy:0,speed:5,jumpPower:14,
+    grounded:false,facingRight:true,health:100,maxHealth:100,coins:0,potions:0,
+    sword:'wooden',armor:{helmet:null,chest:null,legs:null,feet:null},
+    attacking:false,attackCooldown:0,invulnerable:0,animFrame:0,animTimer:0
+};
+let platforms=[],enemies=[],chests=[],decorations=[],shop=null,bridge=null;
+
+function initWorld(){
+    platforms=[];enemies=[];chests=[];decorations=[];game.droppedCoins=[];
+    const groundY=500;
+    for(let x=0;x<400;x+=40) platforms.push({x,y:groundY,width:40,height:100,type:'grass'});
+    for(let x=400;x<600;x+=40){
+        let h=100+Math.sin((x-400)/100)*60;
+        platforms.push({x,y:groundY-h+100,width:40,height:h,type:'grass'});
+    }
+    bridge={x:600,y:groundY-20,width:200,height:20};
+    for(let x=800;x<1400;x+=40){
+        let hill=Math.sin((x-800)/150)*40;
+        platforms.push({x,y:groundY-hill,width:40,height:100+hill,type:'grass'});
+    }
+    platforms.push({x:300,y:250,width:120,height:20,type:'grass'});
+    platforms.push({x:1000,y:200,width:100,height:20,type:'grass'});
+    for(let x=1400;x<1800;x+=40) platforms.push({x,y:groundY,width:40,height:100,type:'stone'});
+    shop={x:700,y:groundY-80,width:80,height:80};
+
+    // 8 Slimes
+    enemies.push({type:'slime',x:250,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:1,patrolStart:200,patrolEnd:320,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:450,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:-1,patrolStart:400,patrolEnd:550,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:550,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:1,patrolStart:500,patrolEnd:580,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:850,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:-1,patrolStart:820,patrolEnd:950,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:950,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:1,patrolStart:900,patrolEnd:1050,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:350,y:220,width:30,height:30,health:30,maxHealth:30,vx:1,patrolStart:300,patrolEnd:400,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:1250,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:-1,patrolStart:1200,patrolEnd:1350,damage:0.07,color:'#0f0',coinDrop:15});
+    enemies.push({type:'slime',x:1050,y:groundY-30,width:30,height:30,health:30,maxHealth:30,vx:1,patrolStart:1000,patrolEnd:1150,damage:0.07,color:'#0f0',coinDrop:15});
+    // 6 Wolves
+    enemies.push({type:'wolf',x:350,y:groundY-40,width:50,height:40,health:60,maxHealth:60,vx:2,patrolStart:280,patrolEnd:420,damage:0.07,color:'#8B4513',jumpTimer:0,coinDrop:30});
+    enemies.push({type:'wolf',x:900,y:groundY-40,width:50,height:40,health:60,maxHealth:60,vx:-2,patrolStart:850,patrolEnd:1000,damage:0.07,color:'#8B4513',jumpTimer:0,coinDrop:30});
+    enemies.push({type:'wolf',x:1020,y:160,width:50,height:40,health:60,maxHealth:60,vx:1.5,patrolStart:1000,patrolEnd:1080,damage:0.07,color:'#8B4513',jumpTimer:0,coinDrop:30});
+    enemies.push({type:'wolf',x:1150,y:groundY-40,width:50,height:40,health:60,maxHealth:60,vx:2,patrolStart:1100,patrolEnd:1250,damage:0.07,color:'#8B4513',jumpTimer:0,coinDrop:30});
+    enemies.push({type:'wolf',x:1300,y:groundY-40,width:50,height:40,health:60,maxHealth:60,vx:-2,patrolStart:1250,patrolEnd:1380,damage:0.07,color:'#8B4513',jumpTimer:0,coinDrop:30});
+    enemies.push({type:'wolf',x:200,y:460,width:50,height:40,health:60,maxHealth:60,vx:1.5,patrolStart:150,patrolEnd:280,damage:0.07,color:'#8B4513',jumpTimer:0,coinDrop:30});
+    // Boss Kong
+    enemies.push({type:'boss',x:1500,y:groundY-120,width:100,height:120,health:500,maxHealth:500,vx:0,damage:0.25,color:'#4a4a4a',attackTimer:0,enraged:false,slamTimer:0,coinDrop:500});
+
+    chests.push({x:340,y:210,width:30,height:25,opened:false,loot:{type:'armor',item:armors.wooden.helmet,coins:20}});
+    chests.push({x:1020,y:160,width:30,height:25,opened:false,loot:{type:'sword',item:swords.stone,coins:50}});
+    chests.push({x:200,y:460,width:30,height:25,opened:false,loot:{type:'coins',amount:100}});
+
+    for(let i=0;i<30;i++) decorations.push({type:'rock',x:Math.random()*1800,y:groundY-20-Math.random()*10,size:10+Math.random()*20});
+    for(let i=0;i<50;i++) decorations.push({type:'grass_tuft',x:Math.random()*1800,y:groundY-15,height:5+Math.random()*10});
+}
+
+document.addEventListener('keydown',e=>{
+    game.keys[e.code]=true;
+    if(e.code==='KeyE'){if(game.shopOpen)game.closeShop();else{tryOpenShop();tryOpenChest();playerAttack();}}
+    if(e.code==='KeyH')usePotion();
+    if(e.code==='Space'&&player.grounded){player.vy=-player.jumpPower;player.grounded=false;}
+});
+document.addEventListener('keyup',e=>game.keys[e.code]=false);
+function startGame(){document.getElementById('preview').style.display='none';game.running=true;initWorld();gameLoop();}
+
+function updatePlayer(){
+    if(game.keys['KeyA']){player.vx=-player.speed;player.facingRight=false;}
+    else if(game.keys['KeyD']){player.vx=player.speed;player.facingRight=true;}
+    else player.vx*=game.friction;
+    player.vy+=game.gravity;
+    player.x+=player.vx;player.y+=player.vy;
+    player.grounded=false;
+    for(let p of platforms){
+        if(checkCollision(player,p)){
+            if(player.vy>0&&player.y<p.y){player.y=p.y-player.height;player.vy=0;player.grounded=true;}
+            else if(player.vy<0&&player.y>p.y){player.y=p.y+p.height;player.vy=0;}
+        }
+    }
+    if(bridge&&checkCollision(player,bridge)){if(player.vy>0&&player.y<bridge.y){player.y=bridge.y-player.height;player.vy=0;player.grounded=true;}}
+    if(player.y>700)player.health=0;
+    player.animTimer++;if(player.animTimer>10){player.animFrame=(player.animFrame+1)%4;player.animTimer=0;}
+    if(player.attackCooldown>0)player.attackCooldown--;
+    if(player.invulnerable>0)player.invulnerable--;
+    for(let i=game.droppedCoins.length-1;i>=0;i--){
+        let c=game.droppedCoins[i];
+        let d=Math.hypot(player.x+player.width/2-c.x,player.y+player.height/2-c.y);
+        if(d<40){player.coins+=c.amount;game.damageTexts.push({x:c.x,y:c.y,text:'+'+c.amount+'🪙',life:60,color:'#ffd700'});game.droppedCoins.splice(i,1);}
+    }
+}
+function checkCollision(r1,r2){return r1.x<r2.x+r2.width&&r1.x+r1.width>r2.x&&r1.y<r2.y+r2.height&&r1.y+r1.height>r2.y;}
+
+function updateEnemies(){
+    for(let e of enemies){
+        if(e.health<=0)continue;
+        if(e.type==='slime'){e.x+=e.vx;if(e.x<=e.patrolStart||e.x>=e.patrolEnd)e.vx*=-1;if(checkCollision(player,e)&&player.invulnerable<=0)takeDamage(e.damage);}
+        else if(e.type==='wolf'){e.x+=e.vx;e.jumpTimer++;if(e.x<=e.patrolStart||e.x>=e.patrolEnd)e.vx*=-1;if(e.jumpTimer>60&&Math.random()<0.1){e.y-=5;e.jumpTimer=0;}if(checkCollision(player,e)&&player.invulnerable<=0)takeDamage(e.damage);}
+        else if(e.type==='boss'){
+            let dtp=Math.abs(player.x-e.x);if(dtp<300)e.enraged=true;
+            if(e.enraged){e.attackTimer++;e.slamTimer++;if(player.x<e.x)e.x-=1;else e.x+=1;if(e.slamTimer>120){createParticles(e.x+e.width/2,e.y+e.height,'#8B4513',10);e.slamTimer=0;if(dtp<150&&player.invulnerable<=0)takeDamage(e.damage);}}
+            if(checkCollision(player,e)&&player.invulnerable<=0)takeDamage(e.damage);
+        }
+    }
+    for(let i=enemies.length-1;i>=0;i--){
+        let e=enemies[i];if(e.health<=0){
+            game.droppedCoins.push({x:e.x+e.width/2,y:e.y,amount:e.coinDrop||20,vy:-5,bounce:0});
+            createParticles(e.x+e.width/2,e.y+e.height/2,'#ffd700',10);enemies.splice(i,1);
+            if(e.type==='boss')showMessage('Victory! You defeated Kong!');
+        }
+    }
+}
+function updateDroppedCoins(){
+    for(let c of game.droppedCoins){c.vy+=0.3;c.y+=c.vy;c.bounce+=0.1;c.x+=Math.sin(c.bounce)*0.5;if(c.y>490){c.y=490;c.vy*=-0.5;if(Math.abs(c.vy)<0.5)c.vy=0;}}
+}
+function takeDamage(pct){
+    let def=0;for(let part in player.armor)if(player.armor[part])def+=player.armor[part].defense;
+    let dmg=Math.max(1,(player.maxHealth*pct)-def);player.health-=dmg;player.invulnerable=60;
+    game.damageTexts.push({x:player.x,y:player.y,text:'-'+Math.round(dmg),life:60,color:'#ff4444'});
+    if(player.health<=0){showMessage('Game Over! Refresh to restart');game.running=false;}
+}
+function playerAttack(){
+    if(player.attackCooldown>0)return;player.attacking=true;player.attackCooldown=30;
+    let ar=60,ax=player.facingRight?player.x+player.width:player.x-ar;
+    let ab={x:ax,y:player.y,width:ar,height:player.height};
+    let sd=swords[player.sword].damage;
+    for(let e of enemies){if(e.health>0&&checkCollision(ab,e)){let dmg=sd*(0.5+Math.random()*0.5);e.health-=dmg;game.damageTexts.push({x:e.x,y:e.y,text:'-'+Math.round(dmg),life:60,color:'#fff'});createParticles(e.x+e.width/2,e.y+e.height/2,'#f00',5);}}
+    setTimeout(()=>player.attacking=false,200);
+}
+function createParticles(x,y,color,count){for(let i=0;i<count;i++)game.particles.push({x,y,vx:(Math.random()-0.5)*8,vy:(Math.random()-0.5)*8,life:30,color,size:Math.random()*4+2});}
+function updateParticles(){
+    for(let p of game.particles){p.x+=p.vx;p.y+=p.vy;p.vy+=0.3;p.life--;}
+    game.particles=game.particles.filter(p=>p.life>0);
+    for(let d of game.damageTexts){d.y-=1;d.life--;}
+    game.damageTexts=game.damageTexts.filter(d=>d.life>0);
+}
+function tryOpenShop(){let d=Math.hypot(player.x-shop.x,player.y-shop.y);if(d<100)game.openShop();}
+function tryOpenChest(){for(let c of chests){if(!c.opened&&checkCollision(player,c)){c.opened=true;if(c.loot.type==='coins'){player.coins+=c.loot.amount;showMessage('Found '+c.loot.amount+' coins!');}else if(c.loot.type==='sword'){player.sword='stone';player.coins+=c.loot.coins;showMessage('Found '+c.loot.item.name+'! +'+c.loot.coins+' coins');}else if(c.loot.type==='armor'){player.armor.helmet=c.loot.item;player.coins+=c.loot.coins;showMessage('Found '+c.loot.item.name+'! +'+c.loot.coins+' coins');}createParticles(c.x+15,c.y+12,'#ffd700',10);}}}
+function usePotion(){if(player.potions>0&&player.health<player.maxHealth){player.potions--;player.health=Math.min(player.maxHealth,player.health+30);showMessage('Used Health Potion! +30 HP');}}
+
+game.openShop=function(){
+    game.shopOpen=true;
+    game.paused=true;
+    const sc=document.getElementById('shopContent');
+    sc.innerHTML=`<div style="margin-bottom:15px;color:#ffd700">Your Coins: ${player.coins} 🪙</div>
+        <h3 style="color:#ff6b6b;margin:10px 0">Swords</h3>`;
+    for(const [key,sword] of Object.entries(swords)){
+        if(key==='wooden') continue;
+        const owned=player.sword===key;
+        const disabled=owned || player.coins<sword.price;
+        sc.innerHTML+=`<div class="shop-item">
+            <span style="color:${sword.color}">${sword.name}</span>
+            <span>DMG:${sword.damage}</span>
+            <span>${sword.price} 🪙</span>
+            <button ${disabled?'disabled':''} onclick="buySword('${key}')">${owned?'Owned':'Buy'}</button>
+        </div>`;
+    }
+    sc.innerHTML+='<h3 style="color:#4ecdc4;margin:10px 0">Armor</h3>';
+    for(const [setKey,set] of Object.entries(armors)){
+        for(const [pieceKey,item] of Object.entries(set)){
+            const owned=Boolean(player.armor[item.part] && player.armor[item.part].name===item.name);
+            const disabled=owned || player.coins<item.price;
+            sc.innerHTML+=`<div class="shop-item">
+                <span>${item.name}</span>
+                <span>DEF:${item.defense}</span>
+                <span>${item.price} 🪙</span>
+                <button ${disabled?'disabled':''} onclick="buyArmor('${setKey}','${pieceKey}')">${owned?'Owned':'Buy'}</button>
+            </div>`;
+        }
+    }
+    sc.innerHTML+='<h3 style="color:#95e1d3;margin:10px 0">Potions</h3>';
+    sc.innerHTML+=`<div class="shop-item"><span>Health Potion (+30 HP)</span><span></span><span>25 🪙</span><button ${player.coins<25?'disabled':''} onclick="buyPotion()">Buy</button></div>`;
+    document.getElementById('shopUI').style.display='block';
+};
+game.closeShop=function(){game.shopOpen=false;game.paused=false;document.getElementById('shopUI').style.display='none';};
+function buySword(k){let s=swords[k];if(player.coins>=s.price){player.coins-=s.price;player.sword=k;game.openShop();}}
+function buyArmor(s,p){let i=armors[s][p];if(player.coins>=i.price){player.coins-=i.price;player.armor[i.part]=i;game.openShop();}}
+function buyPotion(){if(player.coins>=25){player.coins-=25;player.potions++;game.openShop();}}
+function showMessage(t){let m=document.getElementById('message');m.textContent=t;m.style.display='block';setTimeout(()=>m.style.display='none',2000);}
+
+function draw(){
+    ctx.fillStyle='#87CEEB';ctx.fillRect(0,0,canvas.width,canvas.height);
+    game.camera.x=player.x-canvas.width/2;game.camera.x=Math.max(0,Math.min(game.camera.x,1800-canvas.width));
+    ctx.save();ctx.translate(-game.camera.x,0);
+    let g=ctx.createLinearGradient(0,0,0,canvas.height);g.addColorStop(0,'#1e3c72');g.addColorStop(0.5,'#87CEEB');g.addColorStop(1,'#E0F6FF');ctx.fillStyle=g;ctx.fillRect(game.camera.x,0,canvas.width,canvas.height);
+    ctx.save();ctx.translate(game.camera.x+100,80);ctx.strokeStyle='rgba(255,215,0,0.3)';ctx.lineWidth=2;
+    for(let i=0;i<12;i++){ctx.save();ctx.rotate((i/12)*Math.PI*2+Date.now()/5000);ctx.beginPath();ctx.moveTo(40,0);ctx.lineTo(80+Math.sin(Date.now()/1000)*10,0);ctx.stroke();ctx.restore();}
+    ctx.beginPath();ctx.arc(0,0,35,0,Math.PI*2);ctx.fillStyle='#FFD700';ctx.fill();ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.fillStyle='#FFA500';ctx.fill();ctx.restore();
+    ctx.fillStyle='#2d5016';ctx.beginPath();ctx.moveTo(game.camera.x,500);
+    for(let x=0;x<=canvas.width;x+=50){let wx=game.camera.x+x;let hill=Math.sin(wx/200)*50+Math.sin(wx/100)*30;ctx.lineTo(wx,400-hill);}
+    ctx.lineTo(game.camera.x+canvas.width,600);ctx.lineTo(game.camera.x,600);ctx.fill();
+    for(let d of decorations){if(d.type==='rock'){ctx.fillStyle='#696969';ctx.beginPath();ctx.arc(d.x+d.size/2,d.y,d.size/2,0,Math.PI,true);ctx.fill();}else if(d.type==='grass_tuft'){ctx.strokeStyle='#228B22';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-3,d.y-d.height);ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+3,d.y-d.height);ctx.stroke();}}
+    for(let p of platforms){ctx.fillStyle='#228B22';ctx.fillRect(p.x,p.y,p.width,10);ctx.fillStyle='#8B4513';ctx.fillRect(p.x,p.y+10,p.width,p.height-10);ctx.strokeStyle='#32CD32';ctx.lineWidth=2;for(let i=0;i<p.width;i+=10){ctx.beginPath();ctx.moveTo(p.x+i,p.y);ctx.lineTo(p.x+i+5,p.y-5);ctx.stroke();}}
+    if(bridge){ctx.fillStyle='#8B4513';ctx.fillRect(bridge.x,bridge.y,bridge.width,bridge.height);ctx.strokeStyle='#654321';ctx.lineWidth=2;for(let i=0;i<bridge.width;i+=20){ctx.beginPath();ctx.moveTo(bridge.x+i,bridge.y);ctx.lineTo(bridge.x+i,bridge.y+bridge.height);ctx.stroke();}ctx.strokeStyle='#D2691E';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bridge.x,bridge.y);ctx.lineTo(bridge.x+20,bridge.y-30);ctx.lineTo(bridge.x+40,bridge.y);ctx.moveTo(bridge.x+bridge.width-40,bridge.y);ctx.lineTo(bridge.x+bridge.width-20,bridge.y-30);ctx.lineTo(bridge.x+bridge.width,bridge.y);ctx.stroke();}
+    if(shop){ctx.fillStyle='#8B4513';ctx.fillRect(shop.x,shop.y,shop.width,shop.height);ctx.fillStyle='#A52A2A';ctx.beginPath();ctx.moveTo(shop.x-10,shop.y);ctx.lineTo(shop.x+shop.width/2,shop.y-30);ctx.lineTo(shop.x+shop.width+10,shop.y);ctx.fill();ctx.fillStyle='#654321';ctx.fillRect(shop.x+25,shop.y+30,30,50);ctx.fillStyle='#FFD700';ctx.fillRect(shop.x+10,shop.y-20,60,20);ctx.fillStyle='#000';ctx.font='12px Arial';ctx.fillText('SHOP',shop.x+25,shop.y-6);}
+    for(let c of chests){ctx.fillStyle=c.opened?'#8B4513':'#D2691E';ctx.fillRect(c.x,c.y,c.width,c.height);ctx.strokeStyle='#FFD700';ctx.lineWidth=2;ctx.strokeRect(c.x+5,c.y+5,c.width-10,c.height-10);if(!c.opened){ctx.fillStyle='#FFD700';ctx.beginPath();ctx.arc(c.x+c.width/2,c.y+c.height/2,4,0,Math.PI*2);ctx.fill();}}
+    for(let c of game.droppedCoins){ctx.fillStyle='#FFD700';ctx.beginPath();ctx.arc(c.x,c.y,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#FFA500';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#000';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText(c.amount,c.x,c.y+3);ctx.textAlign='left';}
+    for(let e of enemies){if(e.health<=0)continue;let bw=e.width,bh=6,hp=Math.max(0,e.health/e.maxHealth);ctx.fillStyle='#333';ctx.fillRect(e.x,e.y-20,bw,bh);let hc=hp>0.6?'#0f0':hp>0.3?'#ff0':'#f00';ctx.fillStyle=hc;ctx.fillRect(e.x,e.y-20,bw*hp,bh);ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.strokeRect(e.x,e.y-20,bw,bh);ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(Math.ceil(e.health)+'/'+e.maxHealth,e.x+bw/2,e.y-22);ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='9px Arial';ctx.fillText(e.type==='boss'?'KONG':e.type.toUpperCase(),e.x,e.y-25);if(e.type==='slime'){ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(e.x+e.width/2,e.y+e.height/2,e.width/2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x+10,e.y+10,5,0,Math.PI*2);ctx.arc(e.x+20,e.y+10,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(e.x+10,e.y+10,2,0,Math.PI*2);ctx.arc(e.x+20,e.y+10,2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.arc(e.x+15,e.y+18,3,0,Math.PI);ctx.stroke();}else if(e.type==='wolf'){ctx.fillStyle=e.color;ctx.fillRect(e.x,e.y+10,e.width,e.height-10);ctx.beginPath();ctx.moveTo(e.x+(e.vx>0?e.width:0),e.y+10);ctx.lineTo(e.x+(e.vx>0?e.width+15:-15),e.y+5);ctx.lineTo(e.x+(e.vx>0?e.width:0),e.y+25);ctx.fill();ctx.beginPath();ctx.moveTo(e.x+5,e.y+10);ctx.lineTo(e.x+5,e.y);ctx.lineTo(e.x+15,e.y+10);ctx.fill();ctx.beginPath();ctx.moveTo(e.x,e.y+25);ctx.lineTo(e.x-10,e.y+15);ctx.lineTo(e.x,e.y+20);ctx.fill();}else if(e.type==='boss'){ctx.fillStyle=e.color;ctx.fillRect(e.x,e.y,e.width,e.height);ctx.fillStyle='#3a3a3a';ctx.fillRect(e.x+20,e.y+30,60,40);ctx.fillStyle='#4a4a4a';ctx.beginPath();ctx.arc(e.x+e.width/2,e.y+20,25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f00';ctx.beginPath();ctx.arc(e.x+35,e.y+15,5,0,Math.PI*2);ctx.arc(e.x+65,e.y+15,5,0,Math.PI*2);ctx.fill();ctx.fillStyle=e.color;ctx.fillRect(e.x-20,e.y+40,30,50);ctx.fillRect(e.x+e.width-10,e.y+40,30,50);ctx.fillStyle='#FFD700';ctx.beginPath();ctx.moveTo(e.x+40,e.y-5);ctx.lineTo(e.x+50,e.y-15);ctx.lineTo(e.x+60,e.y-5);ctx.fill();}}
+    ctx.save();ctx.translate(player.x+player.width/2,player.y+player.height/2);if(!player.facingRight)ctx.scale(-1,1);
+    ctx.fillStyle='#FFE4B5';ctx.fillRect(-15,-20,30,40);ctx.fillStyle='#FFE4B5';ctx.beginPath();ctx.arc(0,-35,18,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,-38,20,Math.PI,0);ctx.fill();ctx.fillRect(-20,-38,40,10);ctx.beginPath();ctx.moveTo(-20,-38);ctx.lineTo(-25,-25);ctx.lineTo(-15,-30);ctx.moveTo(20,-38);ctx.lineTo(25,-25);ctx.lineTo(15,-30);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-6,-35,4,0,Math.PI*2);ctx.arc(6,-35,4,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4a90e2';ctx.beginPath();ctx.arc(-6,-35,2,0,Math.PI*2);ctx.arc(6,-35,2,0,Math.PI*2);ctx.fill();
+    if(player.armor.chest){ctx.fillStyle=player.armor.chest.name.includes('Iron')?'#A0A0A0':player.armor.chest.name.includes('Diamond')?'#00CED1':'#8B4513';ctx.fillRect(-16,-20,32,25);}
+    if(player.armor.helmet){ctx.fillStyle=player.armor.helmet.name.includes('Iron')?'#A0A0A0':player.armor.helmet.name.includes('Diamond')?'#00CED1':'#8B4513';ctx.beginPath();ctx.arc(0,-35,22,Math.PI,0);ctx.fill();}
+    let sc=swords[player.sword].color;ctx.strokeStyle=sc;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(15,-10);ctx.lineTo(35,-30);ctx.stroke();ctx.strokeStyle='#8B4513';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(12,-7);ctx.lineTo(18,-13);ctx.stroke();
+    ctx.fillStyle='#A0A0A0';ctx.beginPath();ctx.arc(-20,-5,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#FFD700';ctx.lineWidth=2;ctx.stroke();
+    if(player.attacking){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(25,-20,30,-Math.PI/3,Math.PI/3);ctx.stroke();}
+    ctx.restore();
+    for(let p of game.particles){ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+    ctx.font='bold 16px Arial';for(let d of game.damageTexts){ctx.fillStyle=d.color;ctx.fillText(d.text,d.x,d.y);}
+    ctx.restore();
+}
+function updateUI(){
+    document.getElementById('playerHealthBar').style.width=(player.health/player.maxHealth*100)+'%';
+    document.getElementById('coins').textContent=player.coins;
+    document.getElementById('potions').textContent=player.potions;
+    document.getElementById('currentSword').textContent=swords[player.sword].name;
+    let at='None',pts=[];if(player.armor.helmet)pts.push('H');if(player.armor.chest)pts.push('C');if(player.armor.legs)pts.push('L');if(player.armor.feet)pts.push('B');if(pts.length>0)at=pts.join('+');document.getElementById('currentArmor').textContent=at;
+}
+function gameLoop(){if(!game.running)return;if(!game.paused){updatePlayer();updateEnemies();updateParticles();updateDroppedCoins();}draw();updateUI();requestAnimationFrame(gameLoop);}
+</script>
+</body>
+</html>

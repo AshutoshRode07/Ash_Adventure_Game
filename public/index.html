@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ash's Adventure — PromptVerse Round 2 game by Team Batmobile.">
+  <title>Ash's Adventure | Team Batmobile</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1220; --panel:#121e31; --line:#2b405e; --text:#edf3fb; --muted:#a9bad0; --accent:#65c4d8; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:32px 18px; font-family:Inter,Segoe UI,Arial,sans-serif; background:radial-gradient(ellipse at top,#1a3150 0,#0b1220 58%); color:var(--text); }
+    main { width:min(920px,100%); }
+    .eyebrow { color:var(--accent); letter-spacing:.14em; text-transform:uppercase; font-size:.78rem; font-weight:700; }
+    h1 { font-size:clamp(2.4rem,7vw,4.4rem); line-height:1; margin:16px 0 12px; }
+    .sub { color:var(--muted); font-size:1.08rem; line-height:1.65; max-width:680px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin:34px 0 26px; }
+    .card { border:1px solid var(--line); border-radius:18px; padding:24px; background:linear-gradient(160deg,#16263d,#101a2b); }
+    .tag { display:inline-block; padding:5px 9px; border-radius:999px; border:1px solid var(--line); color:var(--accent); font-size:.75rem; font-weight:700; }
+    h2 { margin:16px 0 8px; font-size:1.35rem; }
+    p { color:var(--muted); line-height:1.6; }
+    a.button { display:inline-flex; align-items:center; justify-content:center; padding:12px 17px; border-radius:10px; text-decoration:none; background:var(--accent); color:#081522; font-weight:800; margin-top:8px; }
+    footer { margin-top:30px; color:#8397b0; font-size:.88rem; border-top:1px solid var(--line); padding-top:18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">PromptVerse · Round 2 · Team Batmobile</div>
+    <h1>Ash's Adventure</h1>
+    <p class="sub">A 2D side-scrolling action-platformer with RPG mechanics, created collaboratively by Ashutosh Rode and Siddhesh Palwe using AI-assisted development on Kimi.</p>
+    <section class="cards" aria-label="Choose a game edition">
+      <article class="card">
+        <span class="tag">MAIN GAME</span>
+        <h2>Standard Edition</h2>
+        <p>Play the regular adventure: explore the level, fight Slimes and Wolves, collect coins, open treasure chests, upgrade equipment and face Kong.</p>
+        <a class="button" href="/standard/">Play Standard Edition</a>
+      </article>
+      <article class="card">
+        <span class="tag">SPECIAL / PLAY TEST</span>
+        <h2>SE Edition</h2>
+        <p>Try the maxed-out test build with Diamond equipment, 1,000 HP, 9,999 coins and 99 health potions.</p>
+        <a class="button" href="/se-edition/">Play SE Edition</a>
+      </article>
+    </section>
+    <footer>Team Batmobile · Ashutosh Rode &amp; Siddhesh Palwe · PromptVerse Round 2 · 1st Place (participant-confirmed)</footer>
+  </main>
+</body>
+</html>
