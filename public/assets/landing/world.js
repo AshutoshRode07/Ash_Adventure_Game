@@ -321,6 +321,10 @@
     ctx.restore();
   }
 
+  if (root.AshLandingScene) {
+    root.AshLandingScene.drawSeAsh = drawSeAsh;
+  }
+
   function initWorldCanvas() {
     const canvas = document.getElementById('worldCanvas');
     const scene = window.AshLandingScene;
@@ -357,6 +361,8 @@
     let cacheWorldW = WORLD_WIDTH;
     let cacheWorldH = 760;
     let cacheRes = 1;
+    let cacheBuildW = 0;
+    let cacheBuildH = 0;
 
     function buildTintedHills(source, tintColor, wPx, hPx) {
       const target = source === 'dusk' ? duskHillsCache : nightHillsCache;
@@ -374,10 +380,13 @@
     }
 
     function buildTerrainCache() {
+      cacheBuildW = viewW;
+      cacheBuildH = viewH;
       const scale = computeWorldScale(viewW, viewH);
       const groundScreenY = viewH * 0.86;
       const offsetY = groundScreenY - LEVEL_GEO.groundY * scale;
-      const worldBottomY = Math.ceil((viewH - offsetY) / scale) + 40;
+      const spareWorldH = Math.ceil(120 / scale);
+      const worldBottomY = Math.ceil((viewH - offsetY) / scale) + 40 + spareWorldH;
       const viewWorldW = viewW / scale;
       cacheWorldW = Math.max(WORLD_WIDTH, Math.ceil(viewWorldW + 80));
       cacheWorldH = Math.max(660, worldBottomY + 20);
@@ -494,16 +503,19 @@
       return { anchors, maxScroll };
     }
 
-    function resizeCanvas() {
+    function syncVisibleCanvasSize() {
       viewW = Math.max(300, window.innerWidth);
       viewH = Math.max(300, window.innerHeight);
       const dprCap = viewW < 768 ? 1.5 : 2;
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
-      canvas.width = Math.round(viewW * dpr);
-      canvas.height = Math.round(viewH * dpr);
+      const targetW = Math.round(viewW * dpr);
+      const targetH = Math.round(viewH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cachedScrollHeight = -1;
-      buildTerrainCache();
     }
 
     const enemies = [
@@ -959,7 +971,7 @@
         lastTime = now;
         lastRenderNow = now;
       }
-      const idleMinStep = viewW < 900 ? 40 : 16;
+      const idleMinStep = 32;
       if (isIdleState && (now - lastRenderNow) < idleMinStep) {
         rafId = requestAnimationFrame(tick);
         return;
@@ -1005,17 +1017,31 @@
       }
     };
 
-    resizeCanvas();
+    syncVisibleCanvasSize();
+    buildTerrainCache();
     stepAndRender(0);
     syncMotionMode();
 
+    let resizeDebounceTimer = 0;
     window.addEventListener('resize', () => {
-      resizeCanvas();
+      syncVisibleCanvasSize();
       if (reducedQuery.matches) {
         stepAndRender(0);
       } else {
         drawWorld(0);
       }
+      clearTimeout(resizeDebounceTimer);
+      resizeDebounceTimer = setTimeout(() => {
+        resizeDebounceTimer = 0;
+        if (viewW !== cacheBuildW || Math.abs(viewH - cacheBuildH) > 120) {
+          buildTerrainCache();
+          if (reducedQuery.matches) {
+            stepAndRender(0);
+          } else {
+            drawWorld(0);
+          }
+        }
+      }, 150);
     });
 
     window.addEventListener(

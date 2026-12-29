@@ -290,10 +290,17 @@
 
   function setupHiDPI(canvas, logicalW, logicalH) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(logicalW * dpr);
-    canvas.height = Math.round(logicalH * dpr);
+    const targetW = Math.round(logicalW * dpr);
+    const targetH = Math.round(logicalH * dpr);
     const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, logicalW, logicalH);
+    }
     return ctx;
   }
 
@@ -386,9 +393,10 @@
 
     drawShop(ctx, 700, groundY - 80, 80, 80);
 
-    drawChest(ctx, 340, 210, 30, 25, false);
-    drawChest(ctx, 1020, 160, 30, 25, false);
-    drawChest(ctx, 200, 460, 30, 25, false);
+    const chestsOpened = currentPreviewEdition === 'se';
+    drawChest(ctx, 340, 210, 30, 25, chestsOpened);
+    drawChest(ctx, 1020, 160, 30, 25, chestsOpened);
+    drawChest(ctx, 200, 460, 30, 25, chestsOpened);
 
     const slimes = [
       [250, groundY - 30],
@@ -427,14 +435,20 @@
     ctx.drawImage(levelStaticCache, 0, 0, w, h);
 
     const surfaceY = getLevelSurfaceY(ashX);
-    const ashTopY = surfaceY - 50;
+    const drawSe = window.AshLandingScene?.drawSeAsh;
+    const useSe = currentPreviewEdition === 'se' && typeof drawSe === 'function';
+    const ashTopY = surfaceY - (useSe ? 56 : 50);
     ctx.save();
     ctx.translate(ashX + 20, surfaceY);
     if (strideAngle !== 0) {
       ctx.rotate(strideAngle);
     }
     ctx.translate(-(ashX + 20), -surfaceY);
-    drawAsh(ctx, ashX, ashTopY, facingRight, 'wooden');
+    if (useSe) {
+      drawSe(ctx, ashX, ashTopY, facingRight);
+    } else {
+      drawAsh(ctx, ashX, ashTopY, facingRight, 'wooden');
+    }
     ctx.restore();
   }
 
@@ -447,12 +461,23 @@
 
     if (kind === 'ash') {
       const grassY = Math.round(h * 0.74);
-      const s = Math.min(1.0, (grassY - 10) / 78);
-      ctx.save();
-      ctx.translate(Math.round(w / 2 - 20 * s), Math.round(grassY - 50 * s));
-      ctx.scale(s, s);
-      drawAsh(ctx, 0, 0, true, currentAshPortraitSword);
-      ctx.restore();
+      const drawSe = window.AshLandingScene?.drawSeAsh;
+      const useSe = currentPreviewEdition === 'se' && typeof drawSe === 'function';
+      if (useSe) {
+        const s = Math.min(1.0, (grassY - 6) / 84, (w - 12) / 80);
+        ctx.save();
+        ctx.translate(Math.round(w / 2 - 22.5 * s), Math.round(grassY - 56 * s));
+        ctx.scale(s, s);
+        drawSe(ctx, 0, 0, true);
+        ctx.restore();
+      } else {
+        const s = Math.min(1.0, (grassY - 10) / 78);
+        ctx.save();
+        ctx.translate(Math.round(w / 2 - 20 * s), Math.round(grassY - 50 * s));
+        ctx.scale(s, s);
+        drawAsh(ctx, 0, 0, true, currentAshPortraitSword);
+        ctx.restore();
+      }
     } else if (kind === 'slime') {
       const grassY = Math.round(h * 0.74);
       const s = Math.min(1.5, (w - 36) / 30, (grassY - 14) / 30);
@@ -537,7 +562,8 @@
   let currentLevelAshX = 100;
   let currentLevelFacing = true;
   let currentLevelTilt = 0;
-  let currentAshPortraitSword = 'wooden';
+  let currentAshPortraitSword = 'diamond';
+  let currentPreviewEdition = 'se';
 
   window.AshLandingScene = {
     drawSkyAndSun,
@@ -552,6 +578,18 @@
     drawKong,
     LEVEL_GEO,
     getLevelSurfaceY,
+    setPreviewEdition(edition) {
+      currentPreviewEdition = edition === 'standard' ? 'standard' : 'se';
+      levelStaticCache = null;
+      const levelCanvas = document.getElementById('levelStripCanvas');
+      if (levelCanvas) {
+        renderLevelStrip(levelCanvas, currentLevelAshX, currentLevelFacing, currentLevelTilt);
+      }
+      const ashCanvas = document.getElementById('ashPortraitCanvas');
+      if (ashCanvas) {
+        drawSinglePortrait(ashCanvas);
+      }
+    },
     updateLevelAsh(ashX, facingRight = true, strideTilt = 0) {
       currentLevelAshX = ashX;
       currentLevelFacing = facingRight;

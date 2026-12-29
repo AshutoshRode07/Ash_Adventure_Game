@@ -52,38 +52,40 @@
         </nav>
       </div>
 
-      <div id="worldHud" class="world-hud glass-surface is-se" data-edition="se" role="region" aria-label="Edition preview HUD">
-        <div class="hud-stats num">
-          <div class="hud-stat">
-            <span class="hud-label">HP</span>
-            <strong id="hudHpValue" class="hud-value">1,000</strong>
-          </div>
-          <div class="hud-stat">
-            <span class="hud-label">Coins</span>
-            <strong id="hudCoinsValue" class="hud-value">9,999</strong>
-          </div>
-          <div class="hud-stat">
-            <span class="hud-label">Sword</span>
-            <strong id="hudSwordValue" class="hud-value hud-accent">Diamond Sword</strong>
-          </div>
-          <div class="hud-stat hud-stat-armour">
-            <span class="hud-label">Armour</span>
-            <strong id="hudArmorValue" class="hud-value hud-accent">Full Diamond</strong>
-          </div>
-        </div>
-        <div class="hud-switch" role="group" aria-label="Preview edition">
-          <button id="hudSwitchStandard" class="hud-switch-btn" type="button" data-edition="standard" aria-pressed="false">Standard</button>
-          <button id="hudSwitchSe" class="hud-switch-btn" type="button" data-edition="se" aria-pressed="true">SE</button>
-        </div>
-      </div>
     </div>
   </header>
+
+  <div id="worldHud" class="world-hud is-se" data-edition="se" role="region" aria-label="Edition preview HUD">
+    <div class="hud-stats">
+      <div class="hud-stat hud-stat-hp">
+        <span class="hud-label">HP</span>
+        <span class="hud-hp-bar" aria-hidden="true"><span class="hud-hp-fill"></span></span>
+        <strong id="hudHpValue" class="hud-value">1,000</strong>
+      </div>
+      <div class="hud-stat hud-stat-coins">
+        <span class="hud-label">Coins</span>
+        <strong id="hudCoinsValue" class="hud-value">9,999</strong>
+      </div>
+      <div class="hud-stat hud-stat-sword">
+        <span class="hud-label">Sword</span>
+        <strong id="hudSwordValue" class="hud-value hud-accent">Diamond Sword</strong>
+      </div>
+      <div class="hud-stat hud-stat-armour">
+        <span class="hud-label">Armour</span>
+        <strong id="hudArmorValue" class="hud-value hud-accent">Full Diamond</strong>
+      </div>
+    </div>
+    <div class="hud-switch" role="group" aria-label="Preview edition">
+      <button id="hudSwitchStandard" class="hud-switch-btn" type="button" data-edition="standard" aria-pressed="false">Standard</button>
+      <button id="hudSwitchSe" class="hud-switch-btn" type="button" data-edition="se" aria-pressed="true">SE</button>
+    </div>
+  </div>
 
   <main id="main-content" tabindex="-1">
     <!-- Unified Game World Hero Copy (World rendered on fixed #worldCanvas behind page) -->
     <section id="heroSection" class="hero" aria-labelledby="hero-title">
       <div class="container hero-copy-wrap">
-        <div class="hero-copy glass-card">
+        <div class="hero-copy">
           <h1 id="hero-title" class="hero-stagger">Ash's Adventure</h1>
           <p class="hero-subtitle hero-stagger">Cross the bridge. Gear up at the shop. Face Kong.</p>
 
@@ -206,7 +208,7 @@
           <p id="swordFormulaNote" class="sword-formula-note">Hit counts are estimates based on average sword damage. Individual attacks can vary.</p>
           <div class="sword-options">
             <label class="sword-option">
-              <input type="radio" name="enemy-sword" value="wooden" checked>
+              <input type="radio" name="enemy-sword" value="wooden">
               <span class="sword-option-top">
                 <span class="sword-swatch swatch-wooden" aria-hidden="true"></span>
                 <span class="sword-name">Wooden</span>
@@ -238,7 +240,7 @@
               <span class="sword-dmg num">18 DMG</span>
             </label>
             <label class="sword-option">
-              <input type="radio" name="enemy-sword" value="diamond">
+              <input type="radio" name="enemy-sword" value="diamond" checked>
               <span class="sword-option-top">
                 <span class="sword-swatch swatch-diamond" aria-hidden="true"></span>
                 <span class="sword-name">Diamond</span>
@@ -246,7 +248,7 @@
               <span class="sword-dmg num">25 DMG</span>
             </label>
           </div>
-          <p id="swordLiveAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true">Wooden Sword (5 damage) selected. Average hits: Slime about 8 hits, Wolf about 16 hits, Kong about 134 hits.</p>
+          <p id="swordLiveAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true">Diamond Sword (25 damage) selected. Average hits: Slime about 2 hits, Wolf about 4 hits, Kong about 27 hits.</p>
         </fieldset>
 
         <div class="cast-list">
@@ -259,7 +261,7 @@
                 <h3>Ash</h3>
                 <span class="cast-meta num">Standard: 100 HP · SE: 1,000 HP</span>
               </div>
-              <p class="cast-desc">Black hair, golden skin, blue eyes, a sword and a round shield. The shield does not block.</p>
+              <p class="cast-desc">Black hair, golden skin, blue eyes, a sword and a round shield. The shield does not block. In SE he wears full diamond armour.</p>
             </div>
           </article>
 
@@ -273,7 +275,7 @@
                 <span class="cast-meta num">8 slimes · 30 HP · 7% damage · 15 coins</span>
               </div>
               <p class="cast-desc">Round green enemies patrolling flat ground, the rise, hills and the left floating platform.</p>
-              <p class="hit-readout num">Estimated hits: <strong id="hitsSlime">about 8 hits</strong></p>
+              <p class="hit-readout num">Estimated hits: <strong id="hitsSlime">about 2 hits</strong></p>
             </div>
           </article>
 
@@ -287,7 +289,7 @@
                 <span class="cast-meta num">6 wolves · 60 HP · 7% damage · 30 coins</span>
               </div>
               <p class="cast-desc">Brown enemies patrolling flat ground, the hills and the right floating platform.</p>
-              <p class="hit-readout num">Estimated hits: <strong id="hitsWolf">about 16 hits</strong></p>
+              <p class="hit-readout num">Estimated hits: <strong id="hitsWolf">about 4 hits</strong></p>
             </div>
           </article>
         </div>
@@ -304,7 +306,7 @@
               <li><span class="kong-fact-label">Health</span><strong>500 HP</strong></li>
               <li><span class="kong-fact-label">Damage</span><strong>25%</strong></li>
               <li><span class="kong-fact-label">Reward</span><strong>500 coins</strong></li>
-              <li class="kong-fact-span"><span class="kong-fact-label">Hits with <span id="hitsKongSwordLabel">Wooden Sword</span></span><strong id="hitsKong" class="kong-hits">about 134 hits</strong></li>
+              <li class="kong-fact-span"><span class="kong-fact-label">Hits with <span id="hitsKongSwordLabel">Diamond Sword</span></span><strong id="hitsKong" class="kong-hits">about 27 hits</strong></li>
             </ul>
           </div>
         </article>
@@ -400,7 +402,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="shop-panel-note">Ash starts with the Wooden Sword. Each attack deals between 50% and 100% of listed sword damage.</p>
+            <p class="shop-panel-note">In Standard, Ash starts with the Wooden Sword. Each attack deals between 50% and 100% of listed sword damage.</p>
           </div>
 
           <div id="panel-armour" class="shop-tabpanel" role="tabpanel" aria-labelledby="tab-armour" hidden>

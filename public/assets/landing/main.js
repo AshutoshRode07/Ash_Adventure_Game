@@ -40,10 +40,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.AshWorldPreview?.setEdition(preset.id);
+    window.AshLandingScene?.setPreviewEdition?.(preset.id);
+
+    const targetSword = preset.id === 'standard' ? 'wooden' : 'diamond';
+    const targetRadio = document.querySelector(`input[name="enemy-sword"][value="${targetSword}"]`);
+    if (targetRadio) {
+      targetRadio.checked = true;
+      targetRadio.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   };
 
   if (worldHud && hudSwitchButtons.length > 0) {
-    applyPreviewEdition('se');
     hudSwitchButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextEdition = btn.getAttribute('data-edition') || 'se';
@@ -73,6 +80,10 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const updateHeaderAndNavState = () => {
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    if (siteHeader) {
+      siteHeader.classList.toggle('is-scrolled', scrollY > 60);
+    }
     if (siteHeader && heroSection) {
       const heroRect = heroSection.getBoundingClientRect();
       siteHeader.classList.toggle('is-floating', heroRect.bottom <= 185);
@@ -484,6 +495,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (initialRadio) {
       applySwordChoice(initialRadio.value, false);
     }
+  }
+
+  if (worldHud && hudSwitchButtons.length > 0) {
+    applyPreviewEdition('se');
   }
 
   // 7. Adventure Shop tabs with arrow-key navigation
