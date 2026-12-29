@@ -3,45 +3,710 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Ash's Adventure — PromptVerse Round 2 game by Team Batmobile.">
-  <title>Ash's Adventure | Team Batmobile</title>
-  <style>
-    :root { color-scheme: dark; --bg:#0b1220; --panel:#121e31; --line:#2b405e; --text:#edf3fb; --muted:#a9bad0; --accent:#65c4d8; }
-    * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:32px 18px; font-family:Inter,Segoe UI,Arial,sans-serif; background:radial-gradient(ellipse at top,#1a3150 0,#0b1220 58%); color:var(--text); }
-    main { width:min(920px,100%); }
-    .eyebrow { color:var(--accent); letter-spacing:.14em; text-transform:uppercase; font-size:.78rem; font-weight:700; }
-    h1 { font-size:clamp(2.4rem,7vw,4.4rem); line-height:1; margin:16px 0 12px; }
-    .sub { color:var(--muted); font-size:1.08rem; line-height:1.65; max-width:680px; }
-    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin:34px 0 26px; }
-    .card { border:1px solid var(--line); border-radius:18px; padding:24px; background:linear-gradient(160deg,#16263d,#101a2b); }
-    .tag { display:inline-block; padding:5px 9px; border-radius:999px; border:1px solid var(--line); color:var(--accent); font-size:.75rem; font-weight:700; }
-    h2 { margin:16px 0 8px; font-size:1.35rem; }
-    p { color:var(--muted); line-height:1.6; }
-    a.button { display:inline-flex; align-items:center; justify-content:center; padding:12px 17px; border-radius:10px; text-decoration:none; background:var(--accent); color:#081522; font-weight:800; margin-top:8px; }
-    footer { margin-top:30px; color:#8397b0; font-size:.88rem; border-top:1px solid var(--line); padding-top:18px; }
-  </style>
+  <meta name="theme-color" content="#0A1222">
+  <title>Ash's Adventure</title>
+  <meta name="description" content="Ash's Adventure is a 2D side-scrolling action-platformer by Team Batmobile. Cross the bridge, gear up at the shop and face Kong.">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B1426'/%3E%3Ccircle cx='32' cy='36' r='18' fill='%23FFE4B5'/%3E%3Cpath d='M12 33a20 20 0 0 1 40 0v9H12z' fill='%23000000'/%3E%3Cpath d='M12 33L7 46l10-5zM52 33l5 13-10-5z' fill='%23000000'/%3E%3Ccircle cx='26' cy='36' r='4' fill='%23FFFFFF'/%3E%3Ccircle cx='38' cy='36' r='4' fill='%23FFFFFF'/%3E%3Ccircle cx='26' cy='36' r='2' fill='%234A90E2'/%3E%3Ccircle cx='38' cy='36' r='2' fill='%234A90E2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/landing/styles.css">
 </head>
-<body>
-  <main>
-    <div class="eyebrow">PromptVerse · Round 2 · Team Batmobile</div>
-    <h1>Ash's Adventure</h1>
-    <p class="sub">A 2D side-scrolling action-platformer with RPG mechanics, created collaboratively by Ashutosh Rode and Siddhesh Palwe using AI-assisted development on Kimi.</p>
-    <section class="cards" aria-label="Choose a game edition">
-      <article class="card">
-        <span class="tag">MAIN GAME</span>
-        <h2>Standard Edition</h2>
-        <p>Play the regular adventure: explore the level, fight Slimes and Wolves, collect coins, open treasure chests, upgrade equipment and face Kong.</p>
-        <a class="button" href="/standard/">Play Standard Edition</a>
-      </article>
-      <article class="card">
-        <span class="tag">SPECIAL / PLAY TEST</span>
-        <h2>SE Edition</h2>
-        <p>Try the maxed-out test build with Diamond equipment, 1,000 HP, 9,999 coins and 99 health potions.</p>
-        <a class="button" href="/se-edition/">Play SE Edition</a>
-      </article>
+<body id="top">
+  <canvas id="worldCanvas" class="world-canvas" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Selective Glass Navigation -->
+  <header id="siteHeader" class="site-header">
+    <div class="container header-shell">
+      <div class="header-pill glass-surface">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Ash's Adventure</span>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <a href="#the-level" data-section="the-level">Level</a>
+          <a href="#enemies" data-section="enemies">Enemies</a>
+          <a href="#armoury" data-section="armoury">Armoury</a>
+          <a href="#editions" data-section="editions">Editions</a>
+          <a href="#how-to-play" data-section="how-to-play">How to play</a>
+          <a href="#team" data-section="team">Team</a>
+        </nav>
+
+        <div class="header-actions">
+          <a id="headerPlayBtn" class="btn-header-play" href="#hero-play">Play</a>
+          <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobileMenu">Menu</button>
+        </div>
+      </div>
+
+      <div id="mobileMenu" class="mobile-menu glass-surface" hidden>
+        <nav aria-label="Mobile navigation">
+          <a href="#the-level" data-section="the-level">Level</a>
+          <a href="#enemies" data-section="enemies">Enemies</a>
+          <a href="#armoury" data-section="armoury">Armoury</a>
+          <a href="#editions" data-section="editions">Editions</a>
+          <a href="#how-to-play" data-section="how-to-play">How to play</a>
+          <a href="#team" data-section="team">Team</a>
+        </nav>
+      </div>
+
+      <div id="worldHud" class="world-hud glass-surface is-se" data-edition="se" role="region" aria-label="Edition preview HUD">
+        <div class="hud-stats num">
+          <div class="hud-stat">
+            <span class="hud-label">HP</span>
+            <strong id="hudHpValue" class="hud-value">1,000</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Coins</span>
+            <strong id="hudCoinsValue" class="hud-value">9,999</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Sword</span>
+            <strong id="hudSwordValue" class="hud-value hud-accent">Diamond Sword</strong>
+          </div>
+          <div class="hud-stat hud-stat-armour">
+            <span class="hud-label">Armour</span>
+            <strong id="hudArmorValue" class="hud-value hud-accent">Full Diamond</strong>
+          </div>
+        </div>
+        <div class="hud-switch" role="group" aria-label="Preview edition">
+          <button id="hudSwitchStandard" class="hud-switch-btn" type="button" data-edition="standard" aria-pressed="false">Standard</button>
+          <button id="hudSwitchSe" class="hud-switch-btn" type="button" data-edition="se" aria-pressed="true">SE</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <!-- Unified Game World Hero Copy (World rendered on fixed #worldCanvas behind page) -->
+    <section id="heroSection" class="hero" aria-labelledby="hero-title">
+      <div class="container hero-copy-wrap">
+        <div class="hero-copy glass-card">
+          <h1 id="hero-title" class="hero-stagger">Ash's Adventure</h1>
+          <p class="hero-subtitle hero-stagger">Cross the bridge. Gear up at the shop. Face Kong.</p>
+
+          <div id="hero-play" class="hero-play-anchor hero-stagger">
+            <div class="hero-actions play-action-group">
+              <a class="btn btn-standard" href="/standard/">Play Standard Edition</a>
+              <a class="btn btn-se" href="/se-edition/">Play SE Edition</a>
+            </div>
+
+            <div class="touch-notice" hidden>
+              <p class="touch-notice-text">This game needs a keyboard. Open it on a computer.</p>
+              <div class="touch-notice-actions">
+                <button class="btn btn-standard touch-copy-btn" type="button">Copy link</button>
+                <a class="inline-arrow-link touch-open-link" href="/standard/">Open Standard anyway <span class="arrow-glyph" aria-hidden="true">→</span></a>
+                <a class="inline-arrow-link se-link touch-open-link" href="/se-edition/">Open SE anyway <span class="arrow-glyph" aria-hidden="true">→</span></a>
+              </div>
+              <p class="touch-copy-fallback" hidden>
+                <label class="touch-fallback-label" for="touchUrlHero">Game link:</label>
+                <input id="touchUrlHero" class="touch-url-input" type="text" readonly>
+              </p>
+            </div>
+          </div>
+
+          <p class="hero-note hero-stagger">Keyboard required.</p>
+        </div>
+      </div>
     </section>
-    <footer>Team Batmobile · Ashutosh Rode &amp; Siddhesh Palwe · PromptVerse Round 2 · 1st Place (participant-confirmed)</footer>
+
+    <!-- The level -->
+    <section id="the-level" class="section reveal-section" aria-labelledby="level-heading">
+      <div class="container glass-card section-card card-level">
+        <div class="section-head">
+          <h2 id="level-heading">The level</h2>
+          <p class="section-lead">Flat grass, a slope, the bridge with its shop, rolling hills and two side platforms. Kong waits at the far end.</p>
+        </div>
+
+        <div id="levelStripShell" class="level-strip-shell">
+          <div id="levelStripScroll" class="level-strip-scroll" tabindex="0" role="region" aria-label="Scrollable map of the game level. Drag, swipe, or use Left and Right arrow keys to walk Ash.">
+            <div id="levelStripStage" class="level-strip-stage">
+              <canvas id="levelStripCanvas" class="level-strip-canvas" width="1800" height="600"></canvas>
+
+              <button class="level-marker" type="button" style="left: 6.67%; top: 66%;" data-ash-x="100" data-title="Start" data-fact="Ash begins on flat grass with 100 HP and a Wooden Sword in Standard, or 1,000 HP and full Diamond gear in SE." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Start</span>
+              </button>
+
+              <button class="level-marker" type="button" style="left: 11.94%; top: 71%;" data-ash-x="200" data-title="Ground Chest" data-fact="This ground chest holds 100 coins in Standard and begins already opened in SE." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Chest</span>
+              </button>
+
+              <button class="level-marker level-marker-below" type="button" style="left: 19.72%; top: 46.5%;" data-ash-x="340" data-title="Left Floating Platform" data-fact="A floating platform holding a slime and a chest with a Wooden Helmet and 20 coins in Standard." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Left platform</span>
+              </button>
+
+              <button class="level-marker" type="button" style="left: 27.78%; top: 68%;" data-ash-x="500" data-title="The Rise" data-fact="The terrain climbs steadily toward the wooden bridge while two slimes patrol the slope." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Rise</span>
+              </button>
+
+              <button class="level-marker" type="button" style="left: 41.11%; top: 61%;" data-ash-x="700" data-title="Bridge &amp; Adventure Shop" data-fact="The red-roofed Adventure Shop stands on the bridge. Press E nearby to buy weapons, armour and health potions." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Shop</span>
+              </button>
+
+              <button class="level-marker level-marker-below" type="button" style="left: 57.5%; top: 38.5%;" data-ash-x="1020" data-title="Upper Floating Platform" data-fact="A high floating platform above the hills, with a wolf and a chest." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Upper platform</span>
+              </button>
+
+              <button class="level-marker" type="button" style="left: 65.28%; top: 69%;" data-ash-x="1150" data-title="Rolling Hills" data-fact="Undulating grassy hills patrolled by slimes worth 15 coins and wolves worth 30 coins each." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Hills</span>
+              </button>
+
+              <button class="level-marker" type="button" style="left: 86.11%; top: 54%;" data-ash-x="1450" data-title="Kong" data-fact="Kong waits on the far grass with 500 HP, walks toward Ash once Ash approaches closely, and drops 500 coins on defeat." aria-expanded="false" aria-controls="levelMarkerNote">
+                <span class="marker-pin" aria-hidden="true"></span>
+                <span class="marker-tag">Kong</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="level-edge-fade level-edge-fade-left" aria-hidden="true"></div>
+          <div class="level-edge-fade level-edge-fade-right" aria-hidden="true"></div>
+
+          <div id="levelMarkerNote" class="marker-note glass-surface" role="region" aria-live="polite" hidden>
+            <div class="marker-note-body">
+              <strong id="markerNoteTitle" class="marker-note-title"></strong>
+              <p id="markerNoteFact" class="marker-note-fact"></p>
+            </div>
+            <button id="markerNoteClose" class="marker-note-close" type="button">Close</button>
+          </div>
+        </div>
+
+        <div class="level-toolbar">
+          <p class="level-legend num">
+            <span>Scroll, drag, or use Left and Right arrows</span>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <span>8 slimes, 6 wolves, 3 chests, 1 shop, 1 Kong</span>
+          </p>
+          <div class="level-jump-actions">
+            <button id="levelBackStartBtn" class="level-nav-btn" type="button">Back to start</button>
+            <button id="levelJumpKongBtn" class="level-nav-btn level-nav-btn-primary" type="button">Jump to Kong</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Characters and enemies -->
+    <section id="enemies" class="section reveal-section" aria-labelledby="enemies-heading">
+      <div class="container glass-card section-card card-enemies">
+        <div class="section-head">
+          <h2 id="enemies-heading">Characters and enemies</h2>
+          <p class="section-lead">Ash fights with forward sword slashes. Enemy damage is a share of Ash's maximum HP, reduced by armour.</p>
+        </div>
+
+        <fieldset class="sword-picker" aria-describedby="swordFormulaNote">
+          <legend class="sword-picker-legend">Sword hit estimator</legend>
+          <p id="swordFormulaNote" class="sword-formula-note">Hit counts are estimates based on average sword damage. Individual attacks can vary.</p>
+          <div class="sword-options">
+            <label class="sword-option">
+              <input type="radio" name="enemy-sword" value="wooden" checked>
+              <span class="sword-option-top">
+                <span class="sword-swatch swatch-wooden" aria-hidden="true"></span>
+                <span class="sword-name">Wooden</span>
+              </span>
+              <span class="sword-dmg num">5 DMG</span>
+            </label>
+            <label class="sword-option">
+              <input type="radio" name="enemy-sword" value="stone">
+              <span class="sword-option-top">
+                <span class="sword-swatch swatch-stone" aria-hidden="true"></span>
+                <span class="sword-name">Stone</span>
+              </span>
+              <span class="sword-dmg num">8 DMG</span>
+            </label>
+            <label class="sword-option">
+              <input type="radio" name="enemy-sword" value="iron">
+              <span class="sword-option-top">
+                <span class="sword-swatch swatch-iron" aria-hidden="true"></span>
+                <span class="sword-name">Iron</span>
+              </span>
+              <span class="sword-dmg num">12 DMG</span>
+            </label>
+            <label class="sword-option">
+              <input type="radio" name="enemy-sword" value="golden">
+              <span class="sword-option-top">
+                <span class="sword-swatch swatch-golden" aria-hidden="true"></span>
+                <span class="sword-name">Golden</span>
+              </span>
+              <span class="sword-dmg num">18 DMG</span>
+            </label>
+            <label class="sword-option">
+              <input type="radio" name="enemy-sword" value="diamond">
+              <span class="sword-option-top">
+                <span class="sword-swatch swatch-diamond" aria-hidden="true"></span>
+                <span class="sword-name">Diamond</span>
+              </span>
+              <span class="sword-dmg num">25 DMG</span>
+            </label>
+          </div>
+          <p id="swordLiveAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true">Wooden Sword (5 damage) selected. Average hits: Slime about 8 hits, Wolf about 16 hits, Kong about 134 hits.</p>
+        </fieldset>
+
+        <div class="cast-list">
+          <article class="cast-row">
+            <div class="sprite-box sprite-row">
+              <canvas id="ashPortraitCanvas" data-sprite="ash" width="128" height="104" aria-label="Ash with black hair, golden skin, blue eyes, sword and round shield"></canvas>
+            </div>
+            <div class="cast-row-body">
+              <div class="cast-row-head">
+                <h3>Ash</h3>
+                <span class="cast-meta num">Standard: 100 HP · SE: 1,000 HP</span>
+              </div>
+              <p class="cast-desc">Black hair, golden skin, blue eyes, a sword and a round shield. The shield does not block.</p>
+            </div>
+          </article>
+
+          <article class="cast-row">
+            <div class="sprite-box sprite-row">
+              <canvas data-sprite="slime" width="128" height="104" aria-label="Round green slime with big eyes"></canvas>
+            </div>
+            <div class="cast-row-body">
+              <div class="cast-row-head">
+                <h3>Slime</h3>
+                <span class="cast-meta num">8 slimes · 30 HP · 7% damage · 15 coins</span>
+              </div>
+              <p class="cast-desc">Round green enemies patrolling flat ground, the rise, hills and the left floating platform.</p>
+              <p class="hit-readout num">Estimated hits: <strong id="hitsSlime">about 8 hits</strong></p>
+            </div>
+          </article>
+
+          <article class="cast-row">
+            <div class="sprite-box sprite-row">
+              <canvas data-sprite="wolf" width="128" height="104" aria-label="Brown blocky wolf"></canvas>
+            </div>
+            <div class="cast-row-body">
+              <div class="cast-row-head">
+                <h3>Wolf</h3>
+                <span class="cast-meta num">6 wolves · 60 HP · 7% damage · 30 coins</span>
+              </div>
+              <p class="cast-desc">Brown enemies patrolling flat ground, the hills and the right floating platform.</p>
+              <p class="hit-readout num">Estimated hits: <strong id="hitsWolf">about 16 hits</strong></p>
+            </div>
+          </article>
+        </div>
+
+        <article class="kong-spotlight" aria-labelledby="kong-heading">
+          <div class="kong-art-wrap">
+            <canvas class="sprite-kong" data-sprite="kong" width="560" height="380" aria-label="Grey block-built Kong with red eyes, a small gold peak and a 500 HP health bar"></canvas>
+          </div>
+          <div class="kong-body">
+            <p class="kong-kicker">Boss encounter</p>
+            <h3 id="kong-heading">Kong</h3>
+            <p class="kong-desc">Kong starts chasing once you get close, and slams the ground.</p>
+            <ul class="kong-facts num">
+              <li><span class="kong-fact-label">Health</span><strong>500 HP</strong></li>
+              <li><span class="kong-fact-label">Damage</span><strong>25%</strong></li>
+              <li><span class="kong-fact-label">Reward</span><strong>500 coins</strong></li>
+              <li class="kong-fact-span"><span class="kong-fact-label">Hits with <span id="hitsKongSwordLabel">Wooden Sword</span></span><strong id="hitsKong" class="kong-hits">about 134 hits</strong></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Armoury -->
+    <section id="armoury" class="section reveal-section" aria-labelledby="armoury-heading">
+      <div class="container glass-card section-card card-armoury">
+        <div class="section-head">
+          <h2 id="armoury-heading">Armoury</h2>
+          <p class="section-lead">Browse five sword tiers, three armour sets and health potions available at the bridge-side shop.</p>
+        </div>
+
+        <div class="shop-window">
+          <div class="shop-header">
+            <div class="shop-header-title">
+              <canvas class="sprite-shop" data-sprite="shop" width="68" height="68" aria-label="Red-roofed shop with a yellow SHOP sign"></canvas>
+              <div>
+                <h3>Adventure Shop</h3>
+                <p class="shop-subtitle">Press E nearby on the bridge to trade coins from enemies and chests.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="shop-tabs" role="tablist" aria-label="Adventure Shop categories">
+            <button id="tab-swords" class="shop-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-swords" tabindex="0">Swords</button>
+            <button id="tab-armour" class="shop-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-armour" tabindex="-1">Armour</button>
+            <button id="tab-potion" class="shop-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-potion" tabindex="-1">Potion</button>
+          </div>
+
+          <div id="panel-swords" class="shop-tabpanel" role="tabpanel" aria-labelledby="tab-swords">
+            <div class="shop-table-wrap">
+              <table class="shop-table num">
+                <thead>
+                  <tr>
+                    <th scope="col">Sword</th>
+                    <th scope="col">Damage</th>
+                    <th scope="col">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      <span class="sword-entry">
+                        <span class="sword-swatch swatch-wooden" aria-hidden="true"></span>
+                        <span>Wooden Sword</span>
+                      </span>
+                    </th>
+                    <td>5 DMG</td>
+                    <td class="shop-price">0 coins (Start)</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      <span class="sword-entry">
+                        <span class="sword-swatch swatch-stone" aria-hidden="true"></span>
+                        <span>Stone Sword</span>
+                      </span>
+                    </th>
+                    <td>8 DMG</td>
+                    <td class="shop-price">50 coins</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      <span class="sword-entry">
+                        <span class="sword-swatch swatch-iron" aria-hidden="true"></span>
+                        <span>Iron Sword</span>
+                      </span>
+                    </th>
+                    <td>12 DMG</td>
+                    <td class="shop-price">150 coins</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      <span class="sword-entry">
+                        <span class="sword-swatch swatch-golden" aria-hidden="true"></span>
+                        <span>Golden Sword</span>
+                      </span>
+                    </th>
+                    <td>18 DMG</td>
+                    <td class="shop-price">300 coins</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      <span class="sword-entry">
+                        <span class="sword-swatch swatch-diamond" aria-hidden="true"></span>
+                        <span>Diamond Sword</span>
+                      </span>
+                    </th>
+                    <td>25 DMG</td>
+                    <td class="shop-price">600 coins</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="shop-panel-note">Ash starts with the Wooden Sword. Each attack deals between 50% and 100% of listed sword damage.</p>
+          </div>
+
+          <div id="panel-armour" class="shop-tabpanel" role="tabpanel" aria-labelledby="tab-armour" hidden>
+            <p class="shop-panel-intro">Each armour piece is purchased individually at the shop.</p>
+            <div class="armour-sets-stack">
+              <div class="armour-tier">
+                <table class="shop-table num">
+                  <caption>Wooden Armour</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Piece</th>
+                      <th scope="col">Defence</th>
+                      <th scope="col">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Wooden Helmet</th>
+                      <td>2 DEF</td>
+                      <td class="shop-price">30 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Wooden Chestplate</th>
+                      <td>3 DEF</td>
+                      <td class="shop-price">50 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Wooden Pants</th>
+                      <td>2 DEF</td>
+                      <td class="shop-price">40 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Wooden Boots</th>
+                      <td>1 DEF</td>
+                      <td class="shop-price">25 coins</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Set total</th>
+                      <td>8 DEF</td>
+                      <td class="shop-price">145 coins</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="armour-tier">
+                <table class="shop-table num">
+                  <caption>Iron Armour</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Piece</th>
+                      <th scope="col">Defence</th>
+                      <th scope="col">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Iron Helmet</th>
+                      <td>5 DEF</td>
+                      <td class="shop-price">100 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Iron Chestplate</th>
+                      <td>8 DEF</td>
+                      <td class="shop-price">150 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Iron Pants</th>
+                      <td>5 DEF</td>
+                      <td class="shop-price">120 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Iron Boots</th>
+                      <td>3 DEF</td>
+                      <td class="shop-price">80 coins</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Set total</th>
+                      <td>21 DEF</td>
+                      <td class="shop-price">450 coins</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="armour-tier">
+                <table class="shop-table num">
+                  <caption>Diamond Armour</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Piece</th>
+                      <th scope="col">Defence</th>
+                      <th scope="col">Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Diamond Helmet</th>
+                      <td>10 DEF</td>
+                      <td class="shop-price">300 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Diamond Chestplate</th>
+                      <td>15 DEF</td>
+                      <td class="shop-price">450 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Diamond Pants</th>
+                      <td>10 DEF</td>
+                      <td class="shop-price">350 coins</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Diamond Boots</th>
+                      <td>5 DEF</td>
+                      <td class="shop-price">200 coins</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th scope="row">Set total</th>
+                      <td>40 DEF</td>
+                      <td class="shop-price">1,300 coins</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-potion" class="shop-tabpanel" role="tabpanel" aria-labelledby="tab-potion" hidden>
+            <div class="shop-table-wrap">
+              <table class="shop-table num">
+                <thead>
+                  <tr>
+                    <th scope="col">Potion</th>
+                    <th scope="col">Heal</th>
+                    <th scope="col">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Health Potion</th>
+                    <td>+30 HP</td>
+                    <td class="shop-price">25 coins</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="shop-panel-note">Press H when below full health to drink a Health Potion.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editions -->
+    <section id="editions" class="section reveal-section" aria-labelledby="editions-heading">
+      <div class="container glass-card section-card card-editions">
+        <div class="section-head">
+          <h2 id="editions-heading">Editions</h2>
+          <p class="section-lead">Both editions share the same level and enemies, but begin with different equipment and resources.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="editions-table num">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col" class="col-standard">Standard Edition</th>
+                <th scope="col" class="col-se">SE Edition</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">HP</th>
+                <td class="std-cell">100 HP</td>
+                <td class="se-cell">1,000 HP</td>
+              </tr>
+              <tr>
+                <th scope="row">Sword</th>
+                <td class="std-cell">Wooden Sword (5 DMG)</td>
+                <td class="se-cell">Diamond Sword (25 DMG)</td>
+              </tr>
+              <tr>
+                <th scope="row">Armour</th>
+                <td class="std-cell">None (0 DEF)</td>
+                <td class="se-cell">Full Diamond Armour (40 DEF)</td>
+              </tr>
+              <tr>
+                <th scope="row">Coins</th>
+                <td class="std-cell">0 coins</td>
+                <td class="se-cell">9,999 coins</td>
+              </tr>
+              <tr>
+                <th scope="row">Potions</th>
+                <td class="std-cell">0 potions</td>
+                <td class="se-cell">99 potions</td>
+              </tr>
+              <tr>
+                <th scope="row">Chests</th>
+                <td class="std-cell">3 unopened chests with gear and coins</td>
+                <td class="se-cell">3 chests already open</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="se-warning">SE is a play-test build. You can still lose.</p>
+
+        <div class="editions-actions play-action-group">
+          <a class="btn btn-standard" href="/standard/">Play Standard Edition</a>
+          <a class="btn btn-se" href="/se-edition/">Play SE Edition</a>
+        </div>
+        <p class="touch-secondary-note" hidden>
+          Desktop keyboard required. <a class="inline-arrow-link" href="/standard/">Open Standard anyway <span class="arrow-glyph" aria-hidden="true">→</span></a> · <a class="inline-arrow-link se-link" href="/se-edition/">Open SE anyway <span class="arrow-glyph" aria-hidden="true">→</span></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- How to play -->
+    <section id="how-to-play" class="section reveal-section" aria-labelledby="controls-heading">
+      <div class="container glass-card section-card card-controls">
+        <div class="section-head">
+          <h2 id="controls-heading">How to play</h2>
+          <p class="section-lead">Use your keyboard to move, jump, attack enemies and interact with the shop and treasure chests.</p>
+        </div>
+
+        <ul class="keycap-list">
+          <li>
+            <kbd class="keycap">A</kbd>
+            <span>Move Ash left</span>
+          </li>
+          <li>
+            <kbd class="keycap">D</kbd>
+            <span>Move Ash right</span>
+          </li>
+          <li>
+            <kbd class="keycap">SPACE</kbd>
+            <span>Jump</span>
+          </li>
+          <li>
+            <kbd class="keycap">E</kbd>
+            <span>Attack with your sword, open chests and open or close the shop</span>
+          </li>
+          <li>
+            <kbd class="keycap">H</kbd>
+            <span>Drink a Health Potion (+30 HP when below full health)</span>
+          </li>
+        </ul>
+
+        <div class="tips-note">
+          <p>Head right toward the bridge. Press E at the shop and chests. If Ash runs out of health, the game is over. If Ash falls off the map, refresh to restart.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Team Batmobile -->
+    <section id="team" class="section reveal-section" aria-labelledby="team-heading">
+      <div class="container glass-card section-card card-team">
+        <div class="section-head">
+          <h2 id="team-heading">Team Batmobile</h2>
+        </div>
+
+        <div class="team-stack">
+          <div class="team-award-band">
+            <svg class="award-triangle" width="14" height="10" viewBox="0 0 14 10" aria-hidden="true" focusable="false">
+              <polygon points="7,0 14,10 0,10" fill="#ffd700" />
+            </svg>
+            <p class="team-award-text">1st Place, PromptVerse Round 2</p>
+          </div>
+
+          <div class="creators">
+            <div class="creator-panel">
+              <h3>Ashutosh Rode</h3>
+              <p class="creator-role creator-role-lead">
+                <span class="lead-diamond" aria-hidden="true"></span>
+                <span>Team Lead</span>
+              </p>
+            </div>
+            <div class="creator-panel">
+              <h3>Siddhesh Palwe</h3>
+              <p class="creator-role">Team Member</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- Simple Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">Ash's Adventure</span>
+      <nav class="footer-links" aria-label="Edition links">
+        <a class="inline-arrow-link" href="/standard/">Standard Edition <span class="arrow-glyph" aria-hidden="true">→</span></a>
+        <a class="inline-arrow-link se-link" href="/se-edition/">SE Edition <span class="arrow-glyph" aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/landing/combat.js" defer></script>
+  <script src="/assets/landing/scene.js" defer></script>
+  <script src="/assets/landing/world.js" defer></script>
+  <script src="/assets/landing/main.js" defer></script>
 </body>
 </html>
