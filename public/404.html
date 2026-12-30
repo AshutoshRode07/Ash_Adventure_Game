@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A1222">
+  <title>404 — Ash took a wrong turn | Ash's Adventure</title>
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230B1426'/%3E%3Ccircle cx='32' cy='36' r='18' fill='%23FFE4B5'/%3E%3Cpath d='M12 33a20 20 0 0 1 40 0v9H12z' fill='%23000000'/%3E%3Cpath d='M12 33L7 46l10-5zM52 33l5 13-10-5z' fill='%23000000'/%3E%3Ccircle cx='26' cy='36' r='4' fill='%23FFFFFF'/%3E%3Ccircle cx='38' cy='36' r='4' fill='%23FFFFFF'/%3E%3Ccircle cx='26' cy='36' r='2' fill='%234A90E2'/%3E%3Ccircle cx='38' cy='36' r='2' fill='%234A90E2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px 76px;
+      position: relative;
+      overflow-x: hidden;
+      font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #ffffff;
+      background: linear-gradient(180deg, #162a52 0%, #1e3c72 48%, #2a538f 100%);
+    }
+
+    .card {
+      width: min(480px, 100%);
+      padding: 32px 28px;
+      border-radius: 24px;
+      background: rgba(14, 24, 52, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 18px 36px rgba(4, 9, 24, 0.42);
+      text-align: center;
+    }
+
+    .kicker {
+      margin: 0 0 8px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #ffd700;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-family: 'Lilita One', system-ui, -apple-system, sans-serif;
+      font-weight: 400;
+      font-size: clamp(2rem, 6vw, 2.75rem);
+      line-height: 1.08;
+      letter-spacing: 0.015em;
+      color: #ffd700;
+      -webkit-text-stroke: 3px #4a2208;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 #8b4513;
+      text-wrap: balance;
+    }
+
+    .copy {
+      margin: 0 0 24px;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #dce6f7;
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 10px 24px;
+      border-radius: 10px;
+      border: 1.5px solid #b8860b;
+      background: #ffd700;
+      color: #091120;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow:
+        0 4px 0 #b8860b,
+        0 8px 16px rgba(4, 9, 24, 0.34);
+      transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease;
+    }
+
+    .home-link:hover {
+      background: #ffe44d;
+    }
+
+    .home-link:active {
+      transform: translateY(2px);
+      box-shadow:
+        0 2px 0 #b8860b,
+        0 4px 8px rgba(4, 9, 24, 0.34);
+    }
+
+    .home-link:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .ground {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 42px;
+      pointer-events: none;
+      background: linear-gradient(180deg, #1cd41c 0 4px, #00aa00 4px 14px, #8b4513 14px 100%);
+      border-top: 2px solid #091224;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .home-link {
+        transition: none;
+      }
+
+      .home-link:active {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <p class="kicker">404</p>
+    <h1>Ash took a wrong turn</h1>
+    <p class="copy">There is no bridge or shop at this address. Head back to the start of the road.</p>
+    <a class="home-link" href="/">Back to home</a>
+  </main>
+  <div class="ground" aria-hidden="true"></div>
+</body>
+</html>

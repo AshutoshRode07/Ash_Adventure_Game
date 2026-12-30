@@ -480,7 +480,7 @@
       }
     } else if (kind === 'slime') {
       const grassY = Math.round(h * 0.74);
-      const s = Math.min(1.5, (w - 36) / 30, (grassY - 14) / 30);
+      const s = Math.min(2.35, (w - 28) / 30, (grassY - 12) / 30);
       ctx.save();
       ctx.translate(Math.round(w / 2 - 15 * s), Math.round(grassY - 30 * s));
       ctx.scale(s, s);
@@ -488,7 +488,7 @@
       ctx.restore();
     } else if (kind === 'wolf') {
       const grassY = Math.round(h * 0.74);
-      const s = Math.min(1.2, (w - 32) / 68, (grassY - 14) / 40);
+      const s = Math.min(1.85, (w - 28) / 68, (grassY - 12) / 40);
       ctx.save();
       ctx.translate(Math.round(w / 2 - 27 * s), Math.round(grassY - 40 * s));
       ctx.scale(s, s);
@@ -505,8 +505,8 @@
       const grassY = Math.round(h * 0.8);
       drawPlatform(ctx, 0, grassY, w, h - grassY);
 
-      const headroom = h >= 300 ? 68 : 54;
-      const s = Math.max(0.98, Math.min(1.82, (w - 48) / 145, (grassY - headroom) / 120));
+      const headroom = h >= 250 ? 54 : 44;
+      const s = Math.max(0.95, Math.min(1.9, (w - 44) / 145, (grassY - headroom) / 120));
       const kongW = 100 * s;
       const kongH = 120 * s;
       const kongX = Math.round((w - kongW) / 2);
@@ -522,7 +522,7 @@
       const barH = s >= 1.4 ? 10 : 8;
       const barX = Math.round((w - barW) / 2);
       const peakTopY = kongY - Math.round(15 * s);
-      const barY = Math.max(20, peakTopY - barH - (h >= 300 ? 14 : 10));
+      const barY = Math.max(18, peakTopY - barH - 8);
 
       ctx.fillStyle = '#182234';
       ctx.fillRect(barX, barY, barW, barH);

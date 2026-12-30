@@ -12,6 +12,61 @@ document.addEventListener('DOMContentLoaded', () => {
   const hudSwordValue = document.getElementById('hudSwordValue');
   const hudArmorValue = document.getElementById('hudArmorValue');
   const hudSwitchButtons = Array.from(document.querySelectorAll('.hud-switch-btn[data-edition]'));
+  const ashCards = Array.from(document.querySelectorAll('.ash-card[data-edition]'));
+  const ashCardRadios = Array.from(document.querySelectorAll('.ash-card-select[role="radio"][data-edition]'));
+  const touchOpenSelectedLink = document.getElementById('touchOpenSelectedLink');
+  const ashEnemyCard = document.getElementById('ashEnemyCard');
+  const ashCastEditionBadge = document.getElementById('ashCastEditionBadge');
+  const ashCastEditionMeta = document.getElementById('ashCastEditionMeta');
+  const editionCols = Array.from(document.querySelectorAll('.edition-col[data-edition]'));
+  const editionPreviewBtns = Array.from(document.querySelectorAll('.edition-preview-btn[data-edition-preview]'));
+  const editionPortraitCanvases = Array.from(document.querySelectorAll('canvas[data-edition-portrait]'));
+  const shopSwordSlots = Array.from(document.querySelectorAll('.shop-sword-slot[data-sword]'));
+
+  const renderEditionPortraits = () => {
+    const drawAsh = window.AshLandingScene?.drawAsh;
+    const drawSeAsh = window.AshLandingScene?.drawSeAsh;
+    if (editionPortraitCanvases.length === 0 || typeof drawAsh !== 'function') return;
+
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const dpr = Math.min(window.devicePixelRatio || 1, vw < 700 ? 1.5 : 2);
+    editionPortraitCanvases.forEach((canvas) => {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(72, Math.round(canvas.clientWidth || rect.width || canvas.width || 112));
+      const h = Math.max(64, Math.round(canvas.clientHeight || rect.height || canvas.height || 92));
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const edition = canvas.getAttribute('data-edition-portrait');
+      const grassY = Math.round(h * 0.74);
+      if (edition === 'se' && typeof drawSeAsh === 'function') {
+        const s = Math.min(1.0, (grassY - 6) / 84, (w - 12) / 80);
+        ctx.save();
+        ctx.translate(Math.round(w / 2 - 22.5 * s), Math.round(grassY - 56 * s));
+        ctx.scale(s, s);
+        drawSeAsh(ctx, 0, 0, true);
+        ctx.restore();
+      } else {
+        const s = Math.min(1.0, (grassY - 10) / 78);
+        ctx.save();
+        ctx.translate(Math.round(w / 2 - 20 * s), Math.round(grassY - 50 * s));
+        ctx.scale(s, s);
+        drawAsh(ctx, 0, 0, true, 'wooden');
+        ctx.restore();
+      }
+    });
+  };
+
+  renderEditionPortraits();
+  window.addEventListener('resize', renderEditionPortraits, { passive: true });
 
   const FALLBACK_EDITION_PRESETS = {
     se: { id: 'se', hp: 1000, coinsText: '9,999', swordFullName: 'Diamond Sword', armorLabel: 'Full Diamond' },
@@ -39,7 +94,54 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
+    ashCards.forEach((card) => {
+      const active = card.getAttribute('data-edition') === preset.id;
+      card.classList.toggle('is-selected', active);
+    });
+
+    ashCardRadios.forEach((radio) => {
+      const active = radio.getAttribute('data-edition') === preset.id;
+      radio.setAttribute('aria-checked', active ? 'true' : 'false');
+      radio.setAttribute('tabindex', active ? '0' : '-1');
+    });
+
+    if (touchOpenSelectedLink) {
+      const isStandard = preset.id === 'standard';
+      touchOpenSelectedLink.setAttribute('href', isStandard ? '/standard/' : '/se-edition/');
+      touchOpenSelectedLink.classList.toggle('se-link', !isStandard);
+      touchOpenSelectedLink.setAttribute(
+        'aria-label',
+        isStandard ? 'Open Standard Edition anyway' : 'Open SE Edition anyway'
+      );
+    }
+
+    if (ashEnemyCard) {
+      const isSe = preset.id === 'se';
+      ashEnemyCard.classList.toggle('is-se', isSe);
+      ashEnemyCard.classList.toggle('is-standard', !isSe);
+      ashEnemyCard.setAttribute('data-edition', preset.id);
+      if (ashCastEditionBadge) {
+        ashCastEditionBadge.textContent = isSe ? 'SE Edition' : 'Standard Edition';
+      }
+      if (ashCastEditionMeta) {
+        ashCastEditionMeta.textContent = isSe
+          ? '1,000 HP · Diamond Sword · Full Diamond'
+          : '100 HP · Wooden Sword · No Armour';
+      }
+    }
+
+    editionCols.forEach((col) => {
+      const active = col.getAttribute('data-edition') === preset.id;
+      col.classList.toggle('is-selected', active);
+    });
+
+    editionPreviewBtns.forEach((btn) => {
+      const active = btn.getAttribute('data-edition-preview') === preset.id;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
     window.AshWorldPreview?.setEdition(preset.id);
+    window.AshHeroPreview?.setEdition(preset.id);
     window.AshLandingScene?.setPreviewEdition?.(preset.id);
 
     const targetSword = preset.id === 'standard' ? 'wooden' : 'diamond';
@@ -56,6 +158,61 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextEdition = btn.getAttribute('data-edition') || 'se';
         applyPreviewEdition(nextEdition);
       });
+    });
+  }
+
+  if (editionPreviewBtns.length > 0) {
+    editionPreviewBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextEdition = btn.getAttribute('data-edition-preview') || 'se';
+        applyPreviewEdition(nextEdition);
+      });
+    });
+  }
+
+  let lastSwingAt = 0;
+  const requestHeroSwordSwing = () => {
+    if (reducedMotionQuery.matches) return;
+    const now = performance.now();
+    if (now - lastSwingAt < 80) return;
+    lastSwingAt = now;
+    window.AshHeroPreview?.triggerSwordSwing?.();
+  };
+
+  if (ashCardRadios.length > 0) {
+    ashCardRadios.forEach((radio, index) => {
+      radio.addEventListener('click', () => {
+        const nextEdition = radio.getAttribute('data-edition') || 'se';
+        applyPreviewEdition(nextEdition);
+      });
+
+      radio.addEventListener('keydown', (e) => {
+        let nextIndex = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          nextIndex = (index + 1) % ashCardRadios.length;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          nextIndex = (index - 1 + ashCardRadios.length) % ashCardRadios.length;
+        } else if (e.key === 'Home') {
+          nextIndex = 0;
+        } else if (e.key === 'End') {
+          nextIndex = ashCardRadios.length - 1;
+        }
+
+        if (nextIndex !== null) {
+          e.preventDefault();
+          const nextRadio = ashCardRadios[nextIndex];
+          const nextEdition = nextRadio.getAttribute('data-edition') || 'se';
+          applyPreviewEdition(nextEdition);
+          nextRadio.focus();
+        }
+      });
+    });
+  }
+
+  if (ashCards.length > 0) {
+    ashCards.forEach((card) => {
+      card.addEventListener('mouseenter', requestHeroSwordSwing);
+      card.addEventListener('focusin', requestHeroSwordSwing);
     });
   }
 
@@ -87,6 +244,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (siteHeader && heroSection) {
       const heroRect = heroSection.getBoundingClientRect();
       siteHeader.classList.toggle('is-floating', heroRect.bottom <= 185);
+      const heroOnScreen = heroRect.bottom > 96;
+      siteHeader.classList.toggle('has-switch', !heroOnScreen);
+      if (worldHud) {
+        worldHud.hidden = heroOnScreen;
+      }
     }
 
     if (observedSections.length === 0) return;
@@ -134,15 +296,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (headerPlayBtn) {
     headerPlayBtn.addEventListener('click', (e) => {
       const target = coarseQueryForJump.matches
-        ? document.querySelector('#heroSection .touch-notice')
-        : document.querySelector('#heroSection .hero-actions');
+        ? document.querySelector('#heroSection .hero-touch-line')
+        : document.querySelector('#heroSection .hero-ash-picker');
       if (target) {
         e.preventDefault();
         target.scrollIntoView({
           behavior: reducedMotionQuery.matches ? 'auto' : 'smooth',
           block: 'center'
         });
-        const focusEl = target.querySelector('a, button');
+        const focusEl =
+          target.querySelector('.ash-card-select[aria-checked="true"]') ||
+          target.querySelector('a, button');
         if (focusEl) {
           setTimeout(() => focusEl.focus({ preventScroll: true }), reducedMotionQuery.matches ? 0 : 250);
         }
@@ -150,16 +314,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 3. Single-run card rise-in reveal + mouse-following soft radial highlight on .glass-card
+  // 3. Single-run card rise-in reveal (16px frame rise + 60ms child stagger)
   const revealSections = Array.from(document.querySelectorAll('.reveal-section'));
   if (revealSections.length > 0 && !reducedMotionQuery.matches && 'IntersectionObserver' in window) {
     const pending = [];
     const vh = window.innerHeight || 900;
+
     revealSections.forEach((sec) => {
+      const items = Array.from(sec.querySelectorAll('.reveal-item'));
+      let delayStep = 0;
+      items.forEach((item) => {
+        if (item.hasAttribute('hidden') && item.classList.contains('shop-tabpanel')) {
+          item.style.setProperty('--reveal-delay', '0ms');
+          return;
+        }
+        item.style.setProperty('--reveal-delay', `${delayStep * 60}ms`);
+        delayStep += 1;
+      });
+
       const rect = sec.getBoundingClientRect();
       if (rect.top > vh * 0.94) {
         sec.classList.add('reveal-pending');
         pending.push(sec);
+      } else {
+        sec.classList.add('reveal-visible');
       }
     });
 
@@ -183,46 +361,14 @@ document.addEventListener('DOMContentLoaded', () => {
           pending.forEach((sec) => {
             sec.classList.remove('reveal-pending');
             sec.classList.add('reveal-visible');
+            sec.querySelectorAll('.reveal-item').forEach((item) => {
+              item.style.removeProperty('--reveal-delay');
+            });
             revealObserver.unobserve(sec);
           });
         }
       });
     }
-  }
-
-  const glassCards = Array.from(document.querySelectorAll('.glass-card'));
-  if (glassCards.length > 0) {
-    glassCards.forEach((card) => {
-      let pendingRaf = 0;
-      let lastX = 0;
-      let lastY = 0;
-
-      const applySpotlight = () => {
-        pendingRaf = 0;
-        if (reducedMotionQuery.matches) return;
-        card.style.setProperty('--mouse-x', `${lastX}px`);
-        card.style.setProperty('--mouse-y', `${lastY}px`);
-        card.style.setProperty('--spotlight-opacity', '1');
-      };
-
-      card.addEventListener('pointermove', (e) => {
-        if (reducedMotionQuery.matches || e.pointerType === 'touch') return;
-        const rect = card.getBoundingClientRect();
-        lastX = Math.round(e.clientX - rect.left);
-        lastY = Math.round(e.clientY - rect.top);
-        if (!pendingRaf) {
-          pendingRaf = requestAnimationFrame(applySpotlight);
-        }
-      });
-
-      card.addEventListener('pointerleave', () => {
-        if (pendingRaf) {
-          cancelAnimationFrame(pendingRaf);
-          pendingRaf = 0;
-        }
-        card.style.setProperty('--spotlight-opacity', '0');
-      });
-    });
   }
 
   // 4. Mobile navigation toggle
@@ -265,7 +411,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const noteFact = document.getElementById('markerNoteFact');
   const noteClose = document.getElementById('markerNoteClose');
   const backStartBtn = document.getElementById('levelBackStartBtn');
+  const jumpShopBtn = document.getElementById('levelJumpShopBtn');
   const jumpKongBtn = document.getElementById('levelJumpKongBtn');
+  const levelProgressBar = document.getElementById('levelProgressBar');
 
   if (stripScroll && stripStage) {
     let activeMarker = null;
@@ -282,6 +430,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const maxScroll = Math.max(0, stripScroll.scrollWidth - stripScroll.clientWidth);
       const atStart = stripScroll.scrollLeft <= 6;
       const atEnd = stripScroll.scrollLeft >= maxScroll - 6;
+      const progressRatio = maxScroll > 0 ? Math.max(0, Math.min(1, stripScroll.scrollLeft / maxScroll)) : 1;
+      if (levelProgressBar) {
+        levelProgressBar.style.width = `${(progressRatio * 100).toFixed(1)}%`;
+      }
       if (stripShell) {
         stripShell.classList.toggle('can-scroll-left', !atStart && maxScroll > 6);
         stripShell.classList.toggle('can-scroll-right', !atEnd && maxScroll > 6);
@@ -324,12 +476,12 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', syncEdgeStates, { passive: true });
     syncEdgeStates();
 
-    const scrollMapToEdge = (edge) => {
+    const scrollMapToAshX = (targetAshX) => {
+      const clampedX = Math.max(100, Math.min(1450, targetAshX));
       const maxScroll = Math.max(0, stripScroll.scrollWidth - stripScroll.clientWidth);
       const reduced = reducedMotionQuery.matches;
-      const targetLeft = edge === 'end' ? maxScroll : 0;
-      const targetAshX = edge === 'end' ? 1450 : 100;
-      facingRight = edge === 'end' || targetAshX >= lastAshX;
+      const targetLeft = ((clampedX - 100) / (1450 - 100)) * maxScroll;
+      facingRight = clampedX >= 1400 || clampedX >= lastAshX;
 
       stripScroll.scrollTo({
         left: targetLeft,
@@ -337,18 +489,22 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (reduced) {
-        window.AshLandingScene?.updateLevelAsh(targetAshX, facingRight, 0);
-        lastAshX = targetAshX;
+        window.AshLandingScene?.updateLevelAsh(clampedX, facingRight, 0);
+        lastAshX = clampedX;
         syncEdgeStates();
       }
     };
 
     if (backStartBtn) {
-      backStartBtn.addEventListener('click', () => scrollMapToEdge('start'));
+      backStartBtn.addEventListener('click', () => scrollMapToAshX(100));
+    }
+
+    if (jumpShopBtn) {
+      jumpShopBtn.addEventListener('click', () => scrollMapToAshX(700));
     }
 
     if (jumpKongBtn) {
-      jumpKongBtn.addEventListener('click', () => scrollMapToEdge('end'));
+      jumpKongBtn.addEventListener('click', () => scrollMapToAshX(1450));
     }
 
     stripScroll.addEventListener('keydown', (e) => {
@@ -462,19 +618,45 @@ document.addEventListener('DOMContentLoaded', () => {
   const hitsSlime = document.getElementById('hitsSlime');
   const hitsWolf = document.getElementById('hitsWolf');
   const hitsKong = document.getElementById('hitsKong');
+  const hitsSlimeBar = document.getElementById('hitsSlimeBar');
+  const hitsWolfBar = document.getElementById('hitsWolfBar');
+  const hitsKongBar = document.getElementById('hitsKongBar');
   const hitsKongSwordLabel = document.getElementById('hitsKongSwordLabel');
   const swordAnnouncement = document.getElementById('swordLiveAnnouncement');
 
   if (swordRadios.length > 0 && window.AshCombat) {
+    const renderHitSegments = (barEl, hits) => {
+      if (!barEl) return;
+      const count = Math.max(1, Math.min(40, Math.round(hits) || 1));
+      barEl.style.setProperty('--seg-count', String(count));
+      if (barEl.childElementCount !== count) {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < count; i += 1) {
+          const seg = document.createElement('span');
+          seg.className = 'hit-segment';
+          frag.appendChild(seg);
+        }
+        barEl.replaceChildren(frag);
+      }
+    };
+
     const applySwordChoice = (swordKey, announce = true) => {
       const breakdown = window.AshCombat.getSwordBreakdown(swordKey);
       if (hitsSlime) hitsSlime.textContent = breakdown.slimeText;
       if (hitsWolf) hitsWolf.textContent = breakdown.wolfText;
       if (hitsKong) hitsKong.textContent = breakdown.kongText;
+      renderHitSegments(hitsSlimeBar, breakdown.slimeHits);
+      renderHitSegments(hitsWolfBar, breakdown.wolfHits);
+      renderHitSegments(hitsKongBar, breakdown.kongHits);
       if (hitsKongSwordLabel) hitsKongSwordLabel.textContent = breakdown.sword.name;
       if (announce && swordAnnouncement) {
         swordAnnouncement.textContent = breakdown.announcement;
       }
+      shopSwordSlots.forEach((slot) => {
+        const selected = slot.getAttribute('data-sword') === breakdown.sword.key;
+        slot.classList.toggle('is-selected', selected);
+        slot.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
       window.AshLandingScene?.updateAshSword(breakdown.sword.key);
     };
 
@@ -490,6 +672,19 @@ document.addEventListener('DOMContentLoaded', () => {
         radio.addEventListener('blur', () => label.classList.remove('is-focused'));
       }
     });
+
+    if (shopSwordSlots.length > 0) {
+      shopSwordSlots.forEach((slot) => {
+        slot.addEventListener('click', () => {
+          const swordKey = slot.getAttribute('data-sword');
+          const matchingRadio = swordRadios.find((radio) => radio.value === swordKey);
+          if (matchingRadio) {
+            matchingRadio.checked = true;
+            matchingRadio.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      });
+    }
 
     const initialRadio = swordRadios.find((radio) => radio.checked);
     if (initialRadio) {
@@ -620,4 +815,184 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   });
+
+  // 9. How to play: light pressed game keys while #how-to-play is visible (never call preventDefault)
+  const howToPlaySection = document.getElementById('how-to-play');
+  const kbdKeys = Array.from(document.querySelectorAll('#how-to-play .kbd-key[data-key]'));
+  const kbdLegendRows = Array.from(document.querySelectorAll('#how-to-play .keycap-list li[data-key-row]'));
+
+  if (howToPlaySection && kbdKeys.length > 0) {
+    const activeControlKeys = new Set();
+
+    const isHowToPlayVisible = () => {
+      const rect = howToPlaySection.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      return rect.bottom > 0 && rect.top < vh;
+    };
+
+    const resolveControlKey = (e) => {
+      if (e.code === 'Space' || e.key === ' ') return 'space';
+      const lower = typeof e.key === 'string' ? e.key.toLowerCase() : '';
+      if (e.code === 'KeyA' || lower === 'a') return 'a';
+      if (e.code === 'KeyD' || lower === 'd') return 'd';
+      if (e.code === 'KeyE' || lower === 'e') return 'e';
+      if (e.code === 'KeyH' || lower === 'h') return 'h';
+      return null;
+    };
+
+    const syncKeyVisuals = () => {
+      kbdKeys.forEach((el) => {
+        const key = el.getAttribute('data-key');
+        el.classList.toggle('is-pressed', Boolean(key) && activeControlKeys.has(key));
+      });
+      kbdLegendRows.forEach((row) => {
+        const key = row.getAttribute('data-key-row');
+        row.classList.toggle('is-pressed', Boolean(key) && activeControlKeys.has(key));
+      });
+    };
+
+    const clearPressedKeys = () => {
+      if (activeControlKeys.size === 0) return;
+      activeControlKeys.clear();
+      syncKeyVisuals();
+    };
+
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const target = e.target;
+        if (
+          target &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)
+        ) {
+          return;
+        }
+        const key = resolveControlKey(e);
+        if (!key) return;
+        if (!isHowToPlayVisible()) return;
+        if (!activeControlKeys.has(key)) {
+          activeControlKeys.add(key);
+          syncKeyVisuals();
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        const key = resolveControlKey(e);
+        if (!key) return;
+        if (activeControlKeys.delete(key)) {
+          syncKeyVisuals();
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('blur', clearPressedKeys);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearPressedKeys();
+    });
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (activeControlKeys.size > 0 && !isHowToPlayVisible()) {
+          clearPressedKeys();
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  // 10. Team Batmobile: single coin burst on first view (none under prefers-reduced-motion)
+  const teamSection = document.getElementById('team');
+  const teamCard = teamSection ? teamSection.querySelector('.card-team') : null;
+  const teamAwardBand = teamSection ? teamSection.querySelector('.team-award-band') : null;
+  const teamCoinBurst = document.getElementById('teamCoinBurst');
+
+  if (teamSection && teamCard && teamCoinBurst && 'IntersectionObserver' in window) {
+    let teamCoinBurstFired = false;
+
+    const triggerTeamCoinBurst = () => {
+      if (teamCoinBurstFired || reducedMotionQuery.matches) return;
+      teamCoinBurstFired = true;
+
+      const cardRect = teamCard.getBoundingClientRect();
+      const bandRect = teamAwardBand ? teamAwardBand.getBoundingClientRect() : cardRect;
+      const originX = bandRect.left - cardRect.left + bandRect.width * 0.5;
+      const originY = bandRect.top - cardRect.top + bandRect.height * 0.5;
+
+      const coins = [
+        { midX: -140, midY: -46, endX: -175, endY: 32, rotMid: -45, rotEnd: -140, delay: 0 },
+        { midX: -112, midY: -64, endX: -136, endY: 22, rotMid: 35, rotEnd: 120, delay: 25 },
+        { midX: -84, midY: -54, endX: -102, endY: 38, rotMid: -60, rotEnd: -170, delay: 40 },
+        { midX: -56, midY: -72, endX: -68, endY: 16, rotMid: 50, rotEnd: 155, delay: 15 },
+        { midX: -28, midY: -60, endX: -36, endY: 34, rotMid: -30, rotEnd: -110, delay: 50 },
+        { midX: -8, midY: -78, endX: -12, endY: 18, rotMid: 65, rotEnd: 180, delay: 30 },
+        { midX: 16, midY: -74, endX: 24, endY: 24, rotMid: -55, rotEnd: -165, delay: 10 },
+        { midX: 44, midY: -62, endX: 58, endY: 36, rotMid: 45, rotEnd: 145, delay: 45 },
+        { midX: 74, midY: -70, endX: 92, endY: 18, rotMid: -40, rotEnd: -130, delay: 20 },
+        { midX: 104, midY: -56, endX: 126, endY: 34, rotMid: 55, rotEnd: 170, delay: 55 },
+        { midX: 136, midY: -44, endX: 168, endY: 28, rotMid: -50, rotEnd: -150, delay: 35 },
+        { midX: -96, midY: -34, endX: -118, endY: 44, rotMid: 30, rotEnd: 110, delay: 65 },
+        { midX: 2, midY: -50, endX: 6, endY: 42, rotMid: -25, rotEnd: -95, delay: 75 },
+        { midX: 92, midY: -32, endX: 116, endY: 46, rotMid: 40, rotEnd: 135, delay: 60 }
+      ];
+
+      const frag = document.createDocumentFragment();
+      coins.forEach((c) => {
+        const el = document.createElement('span');
+        el.className = 'burst-coin';
+        el.style.left = `${Math.round(originX)}px`;
+        el.style.top = `${Math.round(originY)}px`;
+        el.style.setProperty('--tx-mid', `${c.midX}px`);
+        el.style.setProperty('--ty-mid', `${c.midY}px`);
+        el.style.setProperty('--tx-end', `${c.endX}px`);
+        el.style.setProperty('--ty-end', `${c.endY}px`);
+        el.style.setProperty('--rot-mid', `${c.rotMid}deg`);
+        el.style.setProperty('--rot-end', `${c.rotEnd}deg`);
+        el.style.setProperty('--coin-delay', `${c.delay}ms`);
+        frag.appendChild(el);
+      });
+      teamCoinBurst.replaceChildren(frag);
+      window.setTimeout(() => {
+        teamCoinBurst.replaceChildren();
+      }, 1300);
+    };
+
+    const teamObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            teamObserver.unobserve(entry.target);
+            teamSection.classList.remove('reveal-pending');
+            teamSection.classList.add('reveal-visible');
+            window.setTimeout(triggerTeamCoinBurst, 220);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    teamObserver.observe(teamSection);
+
+    reducedMotionQuery.addEventListener('change', () => {
+      if (reducedMotionQuery.matches) {
+        teamCoinBurst.replaceChildren();
+      }
+    });
+  }
+
+  // 11. Footer Back to top link
+  const backToTopLink = document.getElementById('backToTopLink');
+  if (backToTopLink) {
+    backToTopLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.scrollTo({
+        top: 0,
+        behavior: reducedMotionQuery.matches ? 'auto' : 'smooth'
+      });
+    });
+  }
 });
